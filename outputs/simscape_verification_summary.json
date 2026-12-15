@@ -1,0 +1,45 @@
+{
+  "Analytical": {
+    "R_pack_budget_mOhm": 132,
+    "R_non_cell_actual_mOhm": 35.949236585133335,
+    "V_eod_ocv_V": 39,
+    "DeltaV_sag_V": 2.2918364785318568,
+    "V_eod_sag_V": 36.708163521468144,
+    "I_rms_worst_A": 5.6589741713009509,
+    "I_peak_A": 17.362397564635277,
+    "DeltaT_steady_state_C": 7.5383037257714651,
+    "T_cell_steady_state_C": 32.538303725771463
+  },
+  "SimscapeBattery": {
+    "CellParameterization": "Molicel INR_21700_P45B (R2024a)",
+    "AH_cell_Ah": 4.493,
+    "R_non_cell_injected_mOhm": 35.949236585133335,
+    "R_contact_total_mOhm": 24,
+    "R_bus_actual_mOhm": 1.9492365851333333,
+    "R_bms_fuse_mOhm": 10,
+    "A_conv_eff_m2": 0.092359703127658649,
+    "h_conv_eff_Wm2K": 8.342399060419444,
+    "R_th_ext_KW": 1.2978560057710895,
+    "I_rms_profile_A": 5.6587679022607409,
+    "SOC_start_30min": 1,
+    "SOC_end_30min": 0.70853826982682133,
+    "V_start_30min_V": 49.610191586452927,
+    "V_min_30min_V": 45.423044590408331,
+    "V_mean_30min_V": 47.665918933419952,
+    "T_start_30min_C": 25,
+    "T_end_30min_C": 26.703658992672672,
+    "DeltaT_sim_30min_C": 1.703658992672672,
+    "V_ocv_20pct_V": 40.540560000000006,
+    "DeltaV_sag_sim_V": 1.6638497500886942,
+    "V_min_loaded_sim_V": 38.876710249911312,
+    "I_pulse_measured_A": 17.362720363880594,
+    "R_pack_effective_20pct_mOhm": 95.828862944194839
+  },
+  "Checks": {
+    "pulseVoltageAboveMin": true,
+    "pulseVoltageAboveMotor": true,
+    "tempRiseBelow10C": true,
+    "cellTempBelow60C": true,
+    "rmsCurrentMatch": true
+  }
+}

@@ -1,0 +1,261 @@
+\chapter{MATLAB Architecture and Dynamic Simscape Battery Verification}\label{ch:simscape}
+
+To eliminate calculation discrepancies, guarantee end-to-end parameter traceability from mission kinematics to SolidWorks CAD, and independently cross-verify the lumped analytical sizing of Chapters~\ref{ch:requirements}--\ref{ch:mechanical}, the entire design workflow was implemented as a modular MATLAB~R2024a (\texttt{24.1.0.2537033}) software suite coupled to a physical 3D Simscape Battery electro-thermal model. This chapter documents the software architecture and automated verification suite, the 3D Simscape Battery pack construction, the Simulink testbench topology, and the dynamic verification results across both mission and worst-case end-of-discharge (EoD) pulse scenarios.
+
+% ==============================================================================
+\section{Modular MATLAB R2024a Software Architecture and Verification}\label{sec:sim_arch}
+% ==============================================================================
+
+The analytical design and dynamic verification pipeline is partitioned into nine single-responsibility MATLAB scripts, functions, and unit-test classes located in the repository root, \texttt{src/}, and \texttt{tests/}. Each stage consumes strongly typed structs or tables from its predecessor and writes deterministic artifacts (CSV/JSON parameter tables, high-DPI diagnostic figures, Simscape libraries, and verification summaries) without manual transcription. Table~\ref{tab:sim_traceability} provides complete traceability across every \texttt{.m} file in the suite.
+
+\begin{table}[htbp]
+\centering
+\caption{End-to-End Traceability of the Modular MATLAB R2024a Design and Verification Suite.}
+\label{tab:sim_traceability}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{3.4cm}p{2.9cm}p{2.9cm}p{3.1cm}p{2.9cm}@{}}
+\toprule
+\textbf{Script / Function} & \textbf{Inputs} & \textbf{Outputs} & \textbf{Physical Equations Solved} & \textbf{Deliverables Generated} \\
+\midrule
+\texttt{run\_solderless\_pack\_design.m} &
+None (master orchestrator; calls Stage~1--3 modules) &
+Console summary of mission, trade, and mechanical metrics &
+Orchestrates Stages~1--3 across primary (\texttt{12S2P}) and backup (\texttt{12S3P}) packs &
+Triggers \texttt{fig1}--\texttt{fig4} and all CAD CSV/JSON exports \\
+\addlinespace
+\texttt{src/loadMissionSpecs.m} &
+\texttt{profileName} (\texttt{pdf1\_consistent}, \texttt{pdf2\_usedphases}, \texttt{actuator\_runs\_mat}), optional \texttt{.mat} path &
+\texttt{specs} struct (base dynamics, motor/driver limits, power, energy, RMS currents) &
+Motor $P_{\text{cu}}=(T_m/K_t)^2 R_{\text{ll}}$, $P_{\text{mech}}=\max(T_m,0)\omega_m$, $I_{\text{peak}}$ at $V_{\min}$, $V_{\text{motor,needed}}$, exact trapezoidal $I_{\text{rms}}$ &
+Frozen Stage-1 boundary load budget for downstream sizing \\
+\addlinespace
+\texttt{src/getCellDatabase.m} &
+None (verified cell datasheet parameters) &
+$5\times 14$ \texttt{cells} table (\texttt{P45B}, \texttt{P42A}, \texttt{30Q}, \texttt{P28A}, \texttt{NCR18650PF}) &
+Stores datasheet capacity, $I_{\text{cont,max}}$, DCIR, $D_{\max}$, $L_{\max}$, mass, $V_{\text{nom/max/EoD}}$ &
+Standardized candidate database for Stage-2 trade study \\
+\addlinespace
+\texttt{src/sizePackElectrical.m} &
+\texttt{specs}, \texttt{cells}, optional $R_{\text{contact}}$, $R_{\text{bus}}$, $R_{\text{bms+fuse}}$, sweep vectors &
+\texttt{tradeTable}, \texttt{detailedResults} (sweeps and Kirchhoff imbalance tables) &
+$P=\max(P_{\text{energy}}, P_{\text{current}})$, $R_{\text{pack}}(S,P)$, $\Delta V_{\text{sag}}=I_{\max}R_{\text{pack}}$, Bernardi Joule heat $\dot{Q}=I_{\text{rms}}^2 R_{\text{pack}}$, KCL parallel divider &
+Trade study rankings, contact sweep ($0.3$--$5.0\,\text{m}\Omega$), fault current shifts \\
+\addlinespace
+\texttt{src/designSolderlessMechanics.m} &
+\texttt{specs}, single \texttt{cellRow}, \texttt{elecRes}, optional gap, bolt, busbar, material args &
+\texttt{mech} struct (envelope, coordinates, busbars, fasteners, thermal, mass) &
+$s_{\min}$ bolt/webbing floors, Holm/Bolsinger preload, $T_{\text{tight}}=KdF_{\text{bolt}}$, Almen--Laszlo DIN~2093 travel, Churchill--Chu + radiation $\Delta T_{\text{cell}}$ &
+Complete electro-thermo-mechanical design and constraint flags \\
+\addlinespace
+\texttt{src/plotDesignDashboard.m} &
+\texttt{specs}, \texttt{tradeTable}, \texttt{detailedResults}, \texttt{mechPrimary}, \texttt{mechSecondary}, \texttt{outputDir} &
+\texttt{figureFiles} string array (4 paths) &
+Post-processes trade, sensitivity, Kirchhoff overload, spacing Pareto, and mass/margin vectors &
+\texttt{fig1\_cell\_trade\_study.png} through \texttt{fig4\_mass\_and\_thermal\_budget.png} \\
+\addlinespace
+\texttt{src/exportCadParameters.m} &
+\texttt{mechPrimary}, \texttt{mechSecondary}, \texttt{outputDir} &
+\texttt{exportedFiles} string array (4 paths) &
+Formats scalar geometry, fastener preloads, and $(X,Y)$ cell/M4 bolt centers into CAD tables &
+\texttt{cad\_parameters\_12S2P\_21700.\{csv,json\}}, \texttt{bolt\_and\_cell\_coords\_6S2P\_brick.csv}, \texttt{12S3P\_18650.csv} \\
+\addlinespace
+\texttt{src/buildSimscapePackModel.m} &
+\texttt{specs}, \texttt{elecRes}, \texttt{mechPrimary}, optional $R_{\text{contact}}$, $R_{\text{bms+fuse}}$, $T_{\text{amb}}$, duration &
+\texttt{simRes} struct (\texttt{packObj}, \texttt{comparison}, \texttt{scenarioA}, \texttt{scenarioB}, \texttt{files}) &
+3D Simscape Battery ECM + thermal network, Churchill--Chu $A_{\text{eff}}, h_{\text{tot}}$, \texttt{daessc} DAE integration for Scenarios~A and~B &
+\texttt{SolderlessPackLib.slx}, \texttt{fig5}, \texttt{fig6}, \texttt{simscape\_verification\_summary.json} \\
+\addlinespace
+\texttt{tests/tSolderlessPackDesign.m} &
+\texttt{matlab.unittest.TestCase} harness (loads \texttt{src/} and \texttt{outputs/}) &
+\texttt{TestResult} (7 test methods) &
+Asserts PDF exact match, $S=1,P=1$ Ohm/Joule collapse, KCL sum, constraint bounds, finite CAD outputs &
+Automated regression proof of mathematical and export integrity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Static Code Quality and Unit/Integration Test Verification}
+
+Before executing dynamic simulations, every \texttt{.m} source, test, and verification script in the project was audited with MATLAB's static code analyzer (\texttt{check\_matlab\_code}) under MATLAB~R2024a (\texttt{24.1.0.2537033}), returning \textbf{0 errors and 0 warnings} across the entire codebase. Function interfaces enforce typed \texttt{arguments} validation blocks, deterministic file-handle and path cleanup via \texttt{onCleanup}, and headless figure export with explicit \texttt{Visible = "off"} lifecycle guards.
+
+Functional and mathematical integrity was verified by executing \texttt{run\_matlab\_test\_file} against \texttt{tests/tSolderlessPackDesign.m}. All \textbf{7 unit and integration tests passed in $1.34\,\text{s}$} with zero skipped or relaxed assertions. Table~\ref{tab:sim_unittests} summarizes each test case and the specific physical or numerical invariant it proves.
+
+\begin{table}[htbp]
+\centering
+\caption{Unit and Integration Test Suite Results (\texttt{tests/tSolderlessPackDesign.m}, 7/7 Passing in $1.34\,\text{s}$).}
+\label{tab:sim_unittests}
+\small
+\begin{tabular}{@{}p{5.8cm}p{8.8cm}@{}}
+\toprule
+\textbf{Test Method} & \textbf{Verified Mathematical / Engineering Invariant} \\
+\midrule
+\texttt{testPdf2UsedPhasesExactMatch} &
+Reproduces \texttt{battery\_sizing\_analytical\_approach.pdf} p.~5 (\texttt{594\,W} peak, \texttt{221\,W} cont., \texttt{96\,W} avg., \texttt{17.4\,A} peak, \texttt{5.2\,A} cont., \texttt{8.35\,Ah}, \texttt{22.5\,V} motor floor) within $\le 1\,\text{W}$ / $\le 0.1\,\text{A}$. \\
+\addlinespace
+\texttt{testPdf1ConsistentAndRmsCurrents} &
+Confirms finite 3-mission RMS vector, strict ordering $I_{\text{cont}} < I_{\text{rms,worst}}$ and $I_{\text{rms,mix}} \le I_{\text{rms,worst}} < I_{\text{peak}}$, and exact derating product $k_{\text{total}} = 0.5472$ (within $10^{-12}$). \\
+\addlinespace
+\texttt{testActuatorRunsMatProfileLoads} &
+Verifies clean loading and finite positive energy/peak-power evaluation when parsing the historical \texttt{actuator\_runs.mat} dataset. \\
+\addlinespace
+\texttt{testSingleCellOhmsAndJoulesReduction} &
+Validates the $S=1, P=1$ sanity collapse of \texttt{src/sizePackElectrical.m} against textbook Ohm's and Joule's laws ($R_{\text{pack}} = R_{\text{cell}} + 2R_{\text{contact}} + R_{\text{bus}} + R_{\text{bms+fuse}}$, $\Delta V_{\text{sag}} = I_{\text{peak}}R_{\text{pack}}$, $\dot{Q} = I_{\text{rms}}^2 R_{\text{pack}}$) to $10^{-12}$ tolerance. \\
+\addlinespace
+\texttt{testKirchhoffConservationAndMonotonicity} &
+Proves exact branch balance at nominal $2.0\,\text{m}\Omega$ contacts, Kirchhoff's Current Law $(P-1)I_{\text{healthy}} + I_{\text{degraded}} = I_{\text{peak}}$ across all fault levels and all 5 cells (to $10^{-10}\,\text{A}$), and strictly monotonic current diversion onto healthy parallel branches as fault resistance rises. \\
+\addlinespace
+\texttt{testPrimaryAndSecondaryDesignsPassAllConstraints} &
+Confirms both primary (\texttt{12S2P} P45B) and secondary (\texttt{12S3P} 30Q) architectures pass all electrical and mechanical checks: $\Delta T_{\text{cell}} < 10\,^\circ\text{C}$, $SF_{\text{creep}} \ge 3.0$, Belleville working travel $\ge 0.60\,\text{mm}$, and series busbar resistance $\le 8.0\,\text{m}\Omega$. \\
+\addlinespace
+\texttt{testOutputsExistAndContainFiniteData} &
+Verifies existence, non-trivial size ($>10\,\text{kB}$), and finite numerical validity of all four dashboard PNGs (\texttt{fig1}--\texttt{fig4}) and all four CAD CSV/JSON exports (including $\ge 21$ combined cell/bolt coordinate rows). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Physical 3D Simscape Battery Pack Construction}\label{sec:sim_pack_build}
+% ==============================================================================
+
+To validate the lumped Stage-2 and Stage-3 equations against a transient nonlinear equivalent-circuit and thermal solver, \texttt{src/buildSimscapePackModel.m} constructs a physical 3D battery pack hierarchy using the MATLAB~R2024a \texttt{simscape.battery.builder} API~\citep{plett2015} and compiles it into \texttt{models/SolderlessPackLib.slx} alongside the generated parameter script \texttt{models/SolderlessPackLib\_param.m}.
+
+\subsection{Hierarchical 3D Topology and Library Generation}
+
+The physical object hierarchy mirrors the two-brick modular CAD geometry:
+\begin{enumerate}
+  \item \textbf{Cell Geometry (\texttt{CylindricalGeometry}):} Defined with outer radius $R = 0.5\,D_{\max} = 10.775\,\text{mm}$ and axial height $H = L_{\max} = 70.15\,\text{mm}$.
+  \item \textbf{Cell Electro-Thermal Object (\texttt{Cell}):} Instantiated with mass $0.070\,\text{kg}$, nominal capacity $4.5\,\text{Ah}$, and energy $16.2\,\text{Wh}$, bound directly to the built-in MATLAB~R2024a manufacturer lookup dataset \texttt{Molicel} / \texttt{INR\_21700\_P45B}~\citep{molicel_p45b}. Both the physical thermal port (\texttt{thermal\_port = "model"}) and temperature-dependent electrical tables (\texttt{T\_dependence = "yes"}) are enabled.
+  \item \textbf{Parallel Stage (\texttt{ParallelAssembly}):} Configured with $P = 2$ cells across $2$ rows in a \texttt{"Square"} grid with \texttt{InterCellGap = 3.0\,mm}, \texttt{NonCellResistance = "On"}, \texttt{AmbientThermalPath = "CellBasedThermalResistance"}, and \texttt{ModelResolution = "Lumped"}.
+  \item \textbf{Modular Bricks (\texttt{Module}):} Two identical \texttt{6S2P} bricks, named \texttt{"Brick1"} and \texttt{"Brick2"}, each stack \texttt{NumSeriesAssemblies = 6} parallel stages with \texttt{InterParallelAssemblyGap = 3.0\,mm} and lumped module resolution.
+  \item \textbf{Pack Assembly (\texttt{ModuleAssembly} and \texttt{Pack}):} \texttt{Brick1} and \texttt{Brick2} are wired with \texttt{CircuitConnection = "Series"} across a \texttt{10.0\,mm} \texttt{InterModuleGap}, then wrapped into a \texttt{Pack} object with \texttt{NonCellResistance = "On"} and \texttt{AmbientThermalPath = "CellBasedThermalResistance"}. Calling \texttt{buildBattery} with \texttt{MaskInitialTargets = "VariableNamesByInstance"} and \texttt{MaskParameters = "VariableNamesByType"} generates the reusable Simscape library \texttt{models/SolderlessPackLib.slx}.
+\end{enumerate}
+
+\subsection{Built-In Molicel INR21700-P45B Parameterization and Solderless Injection}
+
+Inspection of the auto-generated \texttt{models/SolderlessPackLib\_param.m} confirms the exact R2024a Molicel \texttt{INR\_21700\_P45B} parameterization~\citep{molicel_p45b} across 101 state-of-charge breakpoints ($\text{SOC} \in [0, 1]$) and 7 temperature breakpoints ($T \in \{-40, -30, -20, 0, 23, 45, 60\}\,^\circ\text{C}$):
+\begin{itemize}
+  \item \textbf{Cell Capacity and Thermal Mass:} $\texttt{AHCell} = 4.493\,\text{Ah}$ and $\texttt{thermal\_massCell} = 63\,\text{J/K}$, yielding a pack-total thermal capacitance of $C_{\text{th}} = 24 \times 63 = 1512\,\text{J/K}$ across the 24~cells.
+  \item \textbf{Open-Circuit Voltage and Ohmic Resistance:} At $20\%$~SoC and $23\,^\circ\text{C}$, the cell open-circuit lookup value is $V_0(0.20, 23\,^\circ\text{C}) = 3.3784\,\text{V}$ ($12 \times 3.37838 = 40.541\,\text{V}$ for the 12S pack). Across the $20\%$--$80\%$ SoC operating window at $23\,^\circ\text{C}$, the datasheet terminal resistance spans $R_0(23\,^\circ\text{C}) = 8.76\text{--}12.15\,\text{m}\Omega$ ($8.76\,\text{m}\Omega$ at $20\%$~SoC), substantially lower than the conservative $15.0\,\text{m}\Omega$ analytical DCIR budget.
+\end{itemize}
+
+To capture every solderless electrical loss and the passive cooling environment faithfully, \texttt{src/buildSimscapePackModel.m} injects the exact non-cell impedances and Churchill--Chu convection boundary into the generated mask structures:
+\begin{equation}\label{eq:sim_rnoncell}
+R_{\text{non-cell,injected}} = \underbrace{2 \times \left[\frac{6}{2}\left(2 \times 2.0\,\text{m}\Omega\right)\right]}_{24.00\,\text{m}\Omega\text{ (Brick1 + Brick2 contacts)}} + \underbrace{1.95\,\text{m}\Omega}_{\text{C11000 busbars + jumper}} + \underbrace{10.00\,\text{m}\Omega}_{\text{BMS + fuse}} = \mathbf{35.95\,\text{m}\Omega}.
+\end{equation}
+Specifically, $12.0\,\text{m}\Omega$ per brick is assigned to \texttt{ModuleType1.NonCellElectricalResistance} (generating internal $I^2 R$ Joule heat inside the brick thermal domain~\citep{bernardi1985}), while the $1.949\,\text{m}\Omega$ C11000 copper busbar/jumper loss is split equally across \texttt{ModuleAssembly1.Resistor1.R} and \texttt{Resistor2.R}, and the $10.0\,\text{m}\Omega$ BMS/fuse budget is split equally across \texttt{Resistor1.R} and \texttt{Resistor2.R} at the pack terminals. On the thermal side, internal cell-to-casing radial resistance is set to a small $0.01\,\text{K/W}$ per cell (\texttt{ModuleType1.AmbientResistance = 0.24} across 24~cells), and the external passive convection + linearized radiation path uses the Stage-3 Churchill--Chu area $A_{\text{conv,eff}} = 0.09236\,\text{m}^2$ and combined coefficient $h_{\text{conv,eff}} = 8.342\,\text{W/(m}^2\cdot\text{K)}$, yielding an external thermal resistance of $R_{\text{th,ext}} = (h_{\text{conv,eff}} A_{\text{conv,eff}})^{-1} = 1.298\,\text{K/W}$. Figure~\ref{fig:simscape_3d} shows the resulting 3D Simscape Battery pack layout and lumped simulation strategy boundaries for both \texttt{6S2P} bricks.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig5_simscape_3d_pack.png}
+  \caption{Physical 3D \texttt{simscape.battery.builder.Pack} layout (\texttt{models/SolderlessPackLib.slx}) showing the 24 cylindrical Molicel INR21700-P45B cells arranged as two \texttt{6S2P} bricks with $3.0\,\text{mm}$ inter-cell gap, $10.0\,\text{mm}$ inter-module gap, and orange lumped simulation-strategy boundaries.}
+  \label{fig:simscape_3d}
+\end{figure}
+
+% ==============================================================================
+\section{Simulink Electro-Thermal Testbench}\label{sec:sim_testbench}
+% ==============================================================================
+
+The compiled \texttt{SolderlessPackLib.slx} pack block is instantiated as \texttt{Pack12S2P} inside the Simulink electro-thermal verification testbench \texttt{models/solderless\_pack\_sim.slx} (Figure~\ref{fig:simulink_diagram}). The testbench enforces strict physical conservation across both the electrical and thermal Simscape networks:
+\begin{itemize}
+  \item \textbf{Electrical Load and Sensing Loop:} A \texttt{FromWorkspace} source block (\texttt{I\_cmd\_profile}, reading the time-series variable \texttt{I\_cmd\_ts}) drives a Simulink-to-PS converter (\texttt{SL2PS\_Icmd}) connected to a Simscape Controlled Current Source (\texttt{LoadCurrentSource}). Pack discharge current flows from the positive terminal \texttt{+} of \texttt{Pack12S2P} through a series \texttt{PackCurrentSensor} and returns via the electrical reference node \texttt{ElecRef} tied to the pack negative terminal \texttt{-}. A parallel \texttt{PackVoltageSensor} measures terminal voltage across \texttt{+} and \texttt{ElecRef}.
+  \item \textbf{Thermal Boundary Condition:} The \texttt{AmbH} thermal conserving port of \texttt{Pack12S2P} connects through a Simscape convective heat transfer block (\texttt{PassiveConvection}, parameterized with \texttt{A\_conv\_eff} and \texttt{h\_conv\_eff}) to an ideal \texttt{AmbientTempSource} fixed at $T_{\text{amb}} = 298.15\,\text{K}$ ($25.0\,^\circ\text{C}$).
+  \item \textbf{Solver Configuration and Signal Logging:} The \texttt{SolverConfig} block is attached to the electrical reference node and solved via Simscape's stiff differential-algebraic equation solver \texttt{daessc} (\texttt{MaxStep = 0.5\,s} for Scenario~A and \texttt{0.05\,s} for Scenario~B). Six physical-signal outputs are routed through \texttt{PS2SL\_Vpack}, \texttt{PS2SL\_Ipack}, and direct Simulink outports to \texttt{Outport}s 1--6 (\texttt{V\_pack\_V}, \texttt{I\_pack\_A}, \texttt{iCell\_A}, \texttt{SOC\_cell}, \texttt{T\_cell\_K}, and \texttt{vCell\_V}), while unused diagnostic ports (\texttt{numCyclesCell}, \texttt{socParallelAssembly}, \texttt{vParallelAssembly}) are cleanly terminated via \texttt{Term\_Cycles}, \texttt{Term\_SOC\_PA}, and \texttt{Term\_V\_PA}.
+\end{itemize}
+
+Running \texttt{model\_check} on \texttt{models/solderless\_pack\_sim.slx} confirmed a \textbf{healthy} status with \textbf{0 unconnected ports, 0 unconnected lines, and 0 diagnostic errors or warnings}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{fig7_simulink_model_diagram.png}
+  \caption{Simulink electro-thermal verification testbench (\texttt{models/solderless\_pack\_sim.slx}, \texttt{model\_check = healthy}) showing \texttt{Pack12S2P}, \texttt{LoadCurrentSource}, \texttt{PackVoltageSensor}, \texttt{PackCurrentSensor}, \texttt{PassiveConvection} to \texttt{AmbientTempSource} ($298.15\,\text{K}$), \texttt{SolverConfig} (\texttt{daessc}), and the six logged \texttt{Outport}s.}
+  \label{fig:simulink_diagram}
+\end{figure}
+
+% ==============================================================================
+\section{Dynamic Verification Results: Analytical vs.\ Simscape Battery}\label{sec:sim_results}
+% ==============================================================================
+
+Using \texttt{src/buildSimscapePackModel.m}, the testbench executed two complementary verification scenarios whose metrics are archived in \texttt{outputs/simscape\_verification\_summary.json} and plotted in Figure~\ref{fig:simscape_verif}.
+
+\subsection{Scenario A: 30-Minute Continuous Worst-Case Uphill Duty}
+
+In Scenario~A, both \texttt{6S2P} bricks are initialized at $100\%$~SoC ($\texttt{socCell} = 1.00$) and $25.0\,^\circ\text{C}$ ($298.15\,\text{K}$) and subjected to $1800\,\text{s}$ ($30\,\text{min}$) of repeating $34\,\text{s}$ trapezoidal Uphill cycles ($[2, 25, 2, 5]\,\text{s}$ across acceleration, cruise, deceleration, and dwell). Key simulated responses are:
+\begin{itemize}
+  \item \textbf{Waveform Fidelity:} The piecewise-linear input profile produces $I_{\text{rms,profile}} = 5.6588\,\text{A}$, matching the analytical Stage-1 closed-form trapezoidal RMS current ($I_{\text{rms,worst}} = 5.6590\,\text{A}$) to within $0.0036\%$.
+  \item \textbf{State of Charge and Terminal Voltage:} Cell SoC declines monotonically from $1.000$ to $0.7085$ over $30\,\text{min}$ ($29.15\%$ depth of discharge on continuous worst-case uphill duty, confirming ample capacity margin for the $2.0\,\text{h}$ mixed-terrain requirement). Pack terminal voltage begins at $V_{\text{start}} = 49.61\,\text{V}$, averages $V_{\text{mean}} = 47.67\,\text{V}$, and never drops below $V_{\min,30\text{min}} = 45.42\,\text{V}$ (remaining $9.42\,\text{V}$ above the $36.0\,\text{V}$ brownout floor).
+  \item \textbf{Transient Thermal Rise:} Cell temperature increases smoothly from $25.00\,^\circ\text{C}$ to $T_{\text{end,30min}} = 26.704\,^\circ\text{C}$, a transient rise of $\Delta T_{\text{sim,30min}} = +1.704\,^\circ\text{C}$ ($33.3\,^\circ\text{C}$ below the $60\,^\circ\text{C}$ cell thermal ceiling~\citep{molicel_p45b}).
+\end{itemize}
+
+\subsection{Scenario B: 2-Second Peak Pulse at 20\% SoC (End-of-Discharge)}
+
+In Scenario~B, the pack is initialized at the $20\%$~SoC end-of-discharge boundary ($\texttt{socCell} = 0.20$, $T_{\text{amb}} = 25.0\,^\circ\text{C}$) and pulsed at the full actuator peak draw $I_{\text{peak}} = 17.362\,\text{A}$ (measured $17.3627\,\text{A}$) for $2.0\,\text{s}$ ($t \in [1.0, 3.0]\,\text{s}$ within a $5.0\,\text{s}$ window). Starting from an unloaded $20\%$~SoC open-circuit voltage of $V_{\text{ocv,20\%}} = 40.541\,\text{V}$, the pack exhibits a peak voltage sag of $\Delta V_{\text{sag,sim}} = 1.664\,\text{V}$, stabilizing at a minimum loaded terminal voltage of $V_{\text{min,loaded,sim}} = 38.877\,\text{V}$. This corresponds to an effective dynamic pack impedance at $20\%$~SoC of
+\begin{equation}\label{eq:sim_reff}
+R_{\text{pack,eff}}(20\%\,\text{SoC}) = \frac{\Delta V_{\text{sag,sim}}}{I_{\text{pulse,meas}}} = \frac{1.6638\,\text{V}}{17.3627\,\text{A}} = 95.83\,\text{m}\Omega.
+\end{equation}
+All five automated pass criteria stored in \texttt{simscape\_verification\_summary.json} (\texttt{pulseVoltageAboveMin}, \texttt{pulseVoltageAboveMotor}, \texttt{tempRiseBelow10C}, \texttt{cellTempBelow60C}, and \texttt{rmsCurrentMatch}) evaluate to \texttt{true}.
+
+\subsection{Analytical vs.\ Simscape Battery Reconciliation}
+
+Table~\ref{tab:sim_comparison} compares the Stage-2/Stage-3 analytical design bounds against the dynamic Simscape Battery results and explains the physical origin of each difference.
+
+\begin{table}[htbp]
+\centering
+\caption{Quantitative Verification Summary: Analytical Design Bounds vs.\ Dynamic Simscape Battery (\texttt{INR\_21700\_P45B}).}
+\label{tab:sim_comparison}
+\small
+\begin{tabular}{@{}p{4.3cm}p{2.9cm}p{3.0cm}p{4.6cm}@{}}
+\toprule
+\textbf{Verification Metric} & \textbf{Analytical Design} & \textbf{Simscape Battery} & \textbf{Physical Cause of Difference} \\
+\midrule
+Uphill Cycle RMS Current &
+$5.6590\,\text{A}$ &
+$5.6588\,\text{A}$ &
+Exact analytical-to-numerical match ($<0.004\%$ discretization delta). \\
+\addlinespace
+$30\,\text{min}$ Uphill SoC &
+$1.000 \to \approx 0.71$ &
+$1.000 \to 0.7085$ &
+Confirms $4.493\,\text{Ah}$ Simscape cell matches Stage-1/2 capacity budget. \\
+\addlinespace
+$30\,\text{min}$ Uphill Voltage &
+$\ge 36.0\,\text{V}$ floor &
+$47.67\,\text{V}$ mean, $45.42\,\text{V}$ min &
+High open-circuit voltage over $100\% \to 70.9\%$ SoC maintains $>9.4\,\text{V}$ margin. \\
+\addlinespace
+Cell Temperature Rise ($\Delta T$) &
+$+7.538\,^\circ\text{C}$ (steady-state) &
+$+1.704\,^\circ\text{C}$ (at $30\,\text{min}$) &
+Long thermal time constant $\tau = R_{\text{th}}C_{\text{th}} = 1962\,\text{s}$, lower $R_0(T)$, and externalized non-cell dissipation. \\
+\addlinespace
+$20\%$ SoC Unloaded OCV &
+$39.000\,\text{V}$ &
+$40.541\,\text{V}$ &
+Molicel datasheet OCV at $20\%$~SoC ($3.3784\,\text{V/cell}$) exceeds conservative $3.25\,\text{V/cell}$ floor by $+1.541\,\text{V}$. \\
+\addlinespace
+$20\%$ SoC Peak Sag ($17.362\,\text{A}$) &
+$2.292\,\text{V}$ ($132.0\,\text{m}\Omega$) &
+$1.664\,\text{V}$ ($95.83\,\text{m}\Omega$) &
+Datasheet $R_0(23\,^\circ\text{C}, 20\%\,\text{SoC}) = 8.76\,\text{m}\Omega$ vs.\ conservative $15.0\,\text{m}\Omega$ cell DCIR budget. \\
+\addlinespace
+$20\%$ SoC Loaded Min Voltage &
+$36.708\,\text{V}$ &
+$38.877\,\text{V}$ &
+$+2.877\,\text{V}$ above $36.0\,\text{V}$ brownout floor; $+16.37\,\text{V}$ above $22.51\,\text{V}$ motor floor. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three physical mechanisms govern why the Simscape model predicts both lower pulse voltage sag ($1.664\,\text{V}$ vs.\ $2.292\,\text{V}$) and a smaller $30\,\text{min}$ temperature rise ($+1.704\,^\circ\text{C}$ vs.\ $+7.538\,^\circ\text{C}$):
+\begin{enumerate}
+  \item \textbf{Thermal Inertia ($\tau = 1962\,\text{s}$):} With pack thermal capacitance $C_{\text{th}} = 1512\,\text{J/K}$ and external convective resistance $R_{\text{th,ext}} = 1.298\,\text{K/W}$, the first-order thermal time constant is $\tau = R_{\text{th,ext}}C_{\text{th}} = 1962\,\text{s}$ ($32.7\,\text{min}$). After $1800\,\text{s}$ ($0.917\tau$), a lumped body reaches only $1 - e^{-1800/1962} \approx 60.0\%$ of its asymptotic steady-state temperature rise, whereas the analytical Stage-3 calculation evaluates the $t \to \infty$ steady-state limit.
+  \item \textbf{Lower Datasheet Cell Impedance $R_0(T)$:} At $23$--$26.7\,^\circ\text{C}$, the parameterized Molicel \texttt{INR\_21700\_P45B} lookup table yields $R_0 = 8.76\text{--}12.15\,\text{m}\Omega$ per cell ($4.38\text{--}6.08\,\text{m}\Omega$ per $2\text{P}$ stage), roughly $20\%$--$40\%$ below the conservative $15.0\,\text{m}\Omega$ DCIR assumed in the analytical sizing. Across 6 series stages per brick, this accounts directly for the reduction in total pack impedance from $132.0\,\text{m}\Omega$ to $95.83\,\text{m}\Omega$ at $20\%$~SoC.
+  \item \textbf{Externalized Non-Cell Ohmic Dissipation:} In \texttt{models/solderless\_pack\_sim.slx}, the $24.0\,\text{m}\Omega$ of solderless cell-to-busbar contact resistance is injected inside \texttt{Brick1} and \texttt{Brick2} (\texttt{NonCellElectricalResistance}) and directly heats the cells, whereas the $1.95\,\text{m}\Omega$ copper busbar/jumper and $10.0\,\text{m}\Omega$ BMS/fuse resistances are modeled as external discrete resistors (\texttt{ModuleAssembly1.Resistor1/2} and \texttt{Resistor1/2}) whose ohmic losses dissipate outside the cell thermal mass. By contrast, the analytical Stage-3 thermal budget conservatively charges the full $I_{\text{rms,worst}}^2 R_{\text{pack}}$ dissipation against the cell convective surface, leaving a wide, validated safety margin on both voltage sag and cell temperature.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig6_simscape_mission_verification.png}
+  \caption{Dynamic Simscape Battery verification dashboard (\texttt{fig6\_simscape\_mission\_verification.png}): (top left) Scenario~A $30\,\text{min}$ continuous Uphill voltage and SoC trajectory; (top right) zoomed two-cycle $[2, 25, 2, 5]\,\text{s}$ trapezoidal current and voltage response; (bottom left) transient $30\,\text{min}$ temperature rise ($+1.70\,^\circ\text{C}$) against the analytical steady-state bound ($+7.54\,^\circ\text{C}$) and $10\,^\circ\text{C}$ limit; (bottom right) Scenario~B $2\,\text{s}$ $17.36\,\text{A}$ peak pulse at $20\%$~SoC ($V_{\min} = 38.88\,\text{V}$).}
+  \label{fig:simscape_verif}
+\end{figure}

@@ -1,0 +1,29 @@
+# MATLAB & Simulink generated caches / autosaves
+*.slxc
+slprj/
+*.autosave
+*.asv
+*.mex*
+
+# SolidWorks lock & backup files
+~$*.SLD*
+~$*.sld*
+*.bak
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+desktop.ini

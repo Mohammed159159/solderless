@@ -1,0 +1,80 @@
+\chapter{Bench Validation Protocol and Engineering Conclusions}\label{ch:validation}
+
+Although analytical sizing (Chapters~\ref{ch:requirements}--\ref{ch:mechanical}), dynamic electro-thermal Simscape simulation (Chapter~\ref{ch:simscape}), and SolidWorks~2026 clash verification (Chapter~\ref{ch:cad}) establish high confidence in the \texttt{12S2P} solderless pack design, physical contact resistance and polymer viscoelastic creep depend on surface roughness, plating cleanliness, and additive-manufacturing tolerances. Following the Systems Engineering V-Model \citep{andrea2020}, Stage~4 mandates fabricating and qualifying a minimal \texttt{1S2P} bench coupon before committing all 24~cells to full-pack assembly.
+
+\section{Stage-4 \texttt{1S2P} Bench Coupon Validation Protocol}\label{sec:coupon_protocol}
+
+The validation coupon replicates one parallel stage of \texttt{Brick\_6S2P.SLDASM} using two matched Molicel~INR21700-P45B cells, truncated PC-FR spacer and compression plates, Shore~25A silicone backing pads, two nickel-plated C11000 copper terminal busbars, barley-paper positive insulators, and four M4 AISI~304 tie-rod stacks fitted with DIN~9021 fender washers and $4\times$ series DIN~2093 Series~C ($8 \times 4.2 \times 0.20\,\text{mm}$) Belleville disc springs. Four sequential gate tests govern release to full-pack fabrication:
+
+\begin{enumerate}
+    \item \textbf{48-Hour Polymer Creep and Preload Retention Test:}
+    Tighten all four M4 Nyloc nuts incrementally in a cross-pattern to $T_{\text{tight}} = 0.032\,\text{N}\cdot\text{m}$ ($F_{\text{bolt}} = 40.0\,\text{N/bolt}$, yielding $30.0\,\text{N/cell}$ nominal contact force \citep{bolsinger2017}). Measure and record the initial compressed height of each $4\times$ Belleville stack using a digital micrometer or caliper. Soak the clamped coupon in an environmental chamber at $40\text{--}45\,^\circ\text{C}$ for $48\,\text{h}$, cool to ambient, and re-measure stack height.
+    \begin{itemize}
+        \item \emph{Pass criterion:} Belleville stack expansion (indicating polymer embedment or creep relaxation) must remain $< 0.05\,\text{mm}$ ($< 6.4\%$ of the $0.785\,\text{mm}$ working spring travel \citep{din2093,sandia2008,solon_belleville}), confirming $> 90\%$ preload retention.
+    \end{itemize}
+
+    \item \textbf{4-Wire Kelvin Contact Resistance and Parallel Symmetry Test:}
+    Drive $I = 10.0\,\text{A}$ DC through the \texttt{1S2P} coupon from a constant-current bench supply and measure the voltage drop $\Delta V$ across each individual terminal-to-busbar interface (four joints total: two positive, two negative) using spring-loaded 4-wire Kelvin probes and a micro-ohmmeter / precision millivoltmeter ($R_{\text{contact}} = \Delta V / I$). Repeat before and after the 48-hour thermal creep soak.
+    \begin{itemize}
+        \item \emph{Pass criterion:} Every joint must satisfy $R_{\text{contact}} < 1.5\,\text{m}\Omega$ (providing $\ge 25\%$ margin below the $2.0\,\text{m}\Omega$ analytical allowance) with $< 15\%$ resistance spread between parallel branches $P_1$ and $P_2$ to prevent Kirchhoff current-sharing overload \citep{gogoana2014,bolsinger2017}.
+    \end{itemize}
+
+    \item \textbf{20-Minute Continuous Thermal Soak ($5.66\,\text{A}$ RMS Uphill Duty):}
+    Discharge the coupon continuously at $5.66\,\text{A}$ DC (the worst-case uphill trapezoidal RMS current from Chapter~\ref{ch:requirements}) for $20\,\text{min}$ in quiescent ambient air ($20\text{--}25\,^\circ\text{C}$) while logging cell skin temperatures, busbar lugs, and copper-to-terminal interfaces via calibrated NTC thermistors and an infrared thermal camera.
+    \begin{itemize}
+        \item \emph{Pass criterion:} Peak steady-state temperature rise $\Delta T < 10\,^\circ\text{C}$ above ambient and zero localized contact hotspots exceeding bulk cell skin temperature by more than $2\,^\circ\text{C}$.
+    \end{itemize}
+
+    \item \textbf{12S Smart BMS Fault Injection and Protection Coordination:}
+    Prior to sealing the full \texttt{12S2P} assembly, bench-verify the 12S~30--40\,A smart BMS ($60\,\text{A}$ peak) using a programmable cell-simulator bank and electronic load \citep{andrea2020}. Inject controlled faults to verify cutoff accuracy and latch/recovery behavior across: (a) single-cell overvoltage ($4.20\,\text{V}$), (b) single-cell undervoltage ($2.90\,\text{V}$), (c) over-temperature ($55\,^\circ\text{C}$ across all $\ge 3$ NTC probes), (d) discharge overcurrent ($> 40\,\text{A}$ sustained / $60\,\text{A}$ pulse), (e) $30\,\text{A}$ ($\ge 58\,\text{V}$ DC) slow-blow fuse clearing coordination, and (f) XT90-S anti-spark precharge resistor operation.
+\end{enumerate}
+
+\section{IEC~62133-2 and UN~38.3 Verification Checklist}\label{sec:compliance}
+
+Table~\ref{tab:compliance_checklist} summarizes the pack-level safety, regulatory, and transport qualification matrix aligned with IEC~62133-2 \citep{iec62133}, UN~38.3 \citep{un383}, and IEC~62368-1 \citep{iec62368}, mapping each clause or test directly to implemented design mitigations and required bench/laboratory verification evidence.
+
+\begin{table}[htbp]
+\centering
+\caption{Safety and transport compliance verification checklist (\citep{iec62133,un383,iec62368,sandia2008}).}
+\label{tab:compliance_checklist}
+\small
+\begin{tabular}{@{}llp{5.0cm}p{4.8cm}@{}}
+\toprule
+\textbf{Standard / Clause} & \textbf{Test / Requirement} & \textbf{Implemented Design Control} & \textbf{Verification Method / Status} \\
+\midrule
+IEC~62368-1 Cl.~5.4 / Tbl.~17 & ES1 voltage ($\le 60\,\text{V}$ DC) \& creepage/clearance & $50.4\,\text{V}$ pack max ($25.2\,\text{V}$/brick SELV); $3.00\,\text{mm}$ cell gap ($> 2.50\,\text{mm}$ reinforced); barley paper rings & Verified in MATLAB (Stage~3) and SolidWorks~2026 CAD (0 clashes) \\
+IEC~62133-2 Cl.~5.2 & Insulation, casing flame retardancy, mechanical integrity & UL94~V-0 PC-FR frames/plates/tray; $\varnothing 9.0\,\text{mm}$ busbar bolt clearance; Nyloc + Belleville retention & Coupon creep test + hi-pot / insulation resistance check ($> 100\,\text{M}\Omega$ at $500\,\text{V}$ DC) \\
+IEC~62133-2 Cl.~7.3.1 / 7.3.3 & External short circuit \& free-fall drop & $30\,\text{A}$ ($\ge 58\,\text{V}$ DC) fuse + BMS short-circuit FET cutoff; $5.5\,\text{mm}$ PC-FR tray floor + silicone pads & BMS fault-injection test + drop inspection on coupon/prototype \\
+IEC~62133-2 Cl.~7.3.6 & Overcharge / thermal abuse protection & Redundant BMS OV ($4.20\,\text{V}$) + OT ($55\,^\circ\text{C}$, $\ge 3$ NTCs) + $3.00\,\text{mm}$ TRP gap & BMS fault injection + thermal soak ($\Delta T < 10\,^\circ\text{C}$) \\
+UN~38.3 T.1 / T.2 & Altitude simulation ($11.6\,\text{kPa}$) \& thermal cycling ($-40$ to $+72\,^\circ\text{C}$) & Molicel P45B UN~38.3 cell certification; Belleville spring absorbs CTE mismatch & Cell datasheet verification + pack thermal-cycle preload retention check \\
+UN~38.3 T.3 / T.4 & Random vibration ($7\text{--}200\,\text{Hz}$) \& mechanical shock ($150\,g$) & 9$\times$ M4 tie-rods + Nyloc nuts + Belleville stack ($SF_{\text{bolt}} = 98.8$) + tray M5 chassis mounts & Future shaker qualification (Section~\ref{sec:future_work}) \\
+UN~38.3 T.5 / T.7 & External short circuit ($57\,^\circ\text{C}$) \& overcharge ($2\times$ charge current) & Main $30\,\text{A}$ fuse + 12S BMS primary/secondary cutoff & BMS + fuse bench coordination test \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Engineering Conclusions}\label{sec:conclusions}
+
+This report developed, analyzed, simulated, and CAD-modeled a modular \texttt{12S2P} solderless Li-ion battery pack for a $60\,\text{kg}$ mobile robot base. Every stage of the V-model was verified quantitatively against first-principles physics, high-fidelity Simscape Battery simulation, and interference-checked SolidWorks~2026 assemblies:
+
+\begin{enumerate}
+    \item \textbf{Mission Load Budget Consistency (Chapter~\ref{ch:requirements}):} Reconciling the attached MATLAB Live Script specifications established the governing baseline (\texttt{pdf1\_consistent}): $P_{\text{peak}} = 593.79\,\text{W}$, $P_{\text{cont}} = 220.73\,\text{W}$, $P_{\text{avg}} = 96.96\,\text{W}$, worst-case brownout current $I_{\text{peak}} = 17.36\,\text{A}$ at $36.0\,\text{V}$, true trapezoidal uphill RMS current $I_{\text{rms,worst}} = 5.66\,\text{A}$, and derated capacity requirement $\text{Ah}_{\text{req}} = 8.40\,\text{Ah}$ for $2.0\,\text{h}$ autonomy.
+
+    \item \textbf{Cell Selection and Electrical Margins (Chapter~\ref{ch:electrical}):} Across five candidate cylindrical cells, \textbf{Molicel~INR21700-P45B} in \textbf{\texttt{12S2P}} ($24$~cells, $43.2\,\text{V}$ nominal, $50.4\,\text{V}$ max, $9.00\,\text{Ah}$, $388.8\,\text{Wh}$, $2.08\,\text{h}$ mixed runtime) outperformed \texttt{12S3P} Samsung~30Q by reducing cell and solderless joint counts by $33\%$ (48 vs.\ 72~joints), saving $280\,\text{g}$ of cell/pack mass, and operating at only $19\%$ of the $45\,\text{A/cell}$ continuous rating. Under conservative $R_{\text{contact}} = 2.0\,\text{m}\Omega$/joint ($R_{\text{pack}} = 132.0\,\text{m}\Omega$), loaded voltage at $20\%$ SoC during a $17.36\,\text{A}$ peak pulse remains $36.71\,\text{V}$ ($> 36.0\,\text{V}$ brownout floor).
+
+    \item \textbf{Solderless Compression and Thermal Safety (Chapter~\ref{ch:mechanical}):} Splitting the pack into two $6\text{S}2\text{P}$ bricks caps bench-handling voltage at $25.2\,\text{V}$ (SELV) and keeps plate length ($164.0\,\text{mm}$) within standard $220\,\text{mm}$ FDM build envelopes. Nine M4 A2-70 tie-rods per brick torqued to $0.032\,\text{N}\cdot\text{m}$ ($40.0\,\text{N/bolt}$) deliver $30.0\,\text{N/cell}$ clamping force ($SF_{\text{creep}} = 24.5$) over $4\times$ series DIN~2093 Belleville springs ($0.785\,\text{mm}$ working travel). An optimal $s_{\text{opt}} = 3.00\,\text{mm}$ cell-to-cell air gap satisfies both $2.80\,\text{mm}$ web/TRP limits and IEC~62368-1 reinforced creepage ($2.50\,\text{mm}$), limiting passive continuous uphill cell heating to $\Delta T_{\text{ss}} = +7.54\,^\circ\text{C}$.
+
+    \item \textbf{Dynamic Simscape Cross-Verification (Chapter~\ref{ch:simscape}):} A 3D \texttt{simscape.battery.builder.Pack} model parameterized with \texttt{Molicel INR\_21700\_P45B} ECM tables and $35.95\,\text{m}\Omega$ injected non-cell resistance passed all 7/7 MATLAB unit tests and confirmed $+2.88\,\text{V}$ minimum voltage margin ($38.88\,\text{V}$ vs.\ $36.0\,\text{V}$ floor) during a $17.36\,\text{A}$ pulse at $20\%$ SoC, and only $+1.70\,^\circ\text{C}$ temperature rise over $30\,\text{min}$ of continuous uphill duty.
+
+    \item \textbf{Production-Ready SolidWorks~2026 CAD (Chapter~\ref{ch:cad}):} Fifteen native parts, two sub-assemblies, \texttt{Brick\_6S2P.SLDASM} ($166.0 \times 68.0 \times 97.0\,\text{mm}$, $1.2495\,\text{kg}$, 0 clashes), and \texttt{BatteryPack\_12S2P.SLDASM} ($240.0 \times 158.0 \times 103.5\,\text{mm}$, $3.144\,\text{kg}$ incl.\ base tray) achieved \textbf{0 interference clashes} after widening the tray nut-relief trenches to $X \in [-84.5, +84.5]\,\text{mm}$, with complete STEP, STL, and dimensioned PDF deliverables ready for fabrication.
+\end{enumerate}
+
+\section{Future Work}\label{sec:future_work}
+
+Before deploying the \texttt{12S2P} pack onto a field mobile robot platform, four engineering extensions are recommended:
+\begin{itemize}
+    \item \textbf{Protective Top Enclosure Cover:} Design a mating UL94~V-0 PC-FR top lid with a perimeter silicone gasket (targeting IP54 dust/splash ingress protection) and captive M4 inserts anchored into the \texttt{Pack\_Base\_Tray\_12S2P} rim.
+    \item \textbf{Internal Balance-Tap and NTC Wire Channels:} Add snap-in harness clips and strain-relief channels along the $4.0\,\text{mm}$ central inter-brick corridor ($Y \in [-2.0, +2.0]\,\text{mm}$) and into the $+X$ electronics bay so the 13-conductor 22\,AWG balance loom and NTC leads cannot chafe against Belleville stacks or cell cans under motion.
+    \item \textbf{Shaker Vibration and Shock Qualification:} Execute UN~38.3 T.3/T.4 vibration and shock testing \citep{un383} on the assembled \texttt{1S2P} coupon and full \texttt{6S2P} brick while monitoring 4-wire joint resistance continuously to verify immunity to contact micro-fretting over rough-terrain robot duty cycles.
+    \item \textbf{Multi-Temperature Chamber and Long-Term SoH Logging:} Characterize contact resistance stability and BMS active/passive balancing performance across $0\text{--}45\,^\circ\text{C}$ ambient excursions and 100+ charge/discharge cycles.
+\end{itemize}

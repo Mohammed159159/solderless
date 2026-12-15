@@ -1,0 +1,65 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=22mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{siunitx}
+\usepackage{booktabs,array,longtable,multirow}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!70!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\graphicspath{{../../outputs/figures/}{../../cad/renders/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small 12S2P Solderless Battery Pack Design}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{%
+  \vspace{-1.5cm}
+  \rule{\linewidth}{1.5pt}\\[0.6cm]
+  {\Huge\bfseries Engineering Design, Simulation, and CAD Realization of a Modular 12S2P Solderless Li-Ion Battery Pack}\\[0.4cm]
+  {\Large Complete Analytical Sizing, Kirchhoff Current-Sharing, Simscape Battery Verification, and SolidWorks 2026 Assembly for a 60\,kg Mobile Robot Base}\\[0.4cm]
+  \rule{\linewidth}{1.5pt}
+}
+\author{%
+  Mohammed Hany\\
+  \small Mobile Base Mechatronics \& Powertrain Engineering\\
+  \small Repository: \href{https://github.com/Mohammed159159/solderless}{\texttt{github.com/Mohammed159159/solderless}}
+}
+\date{December 15, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This engineering report documents the end-to-end design, electro-thermo-mechanical optimization, dynamic verification, and manufacturing-ready CAD realization of a serviceable, solderless lithium-ion battery pack for a 60\,kg two-wheel differential-drive mobile robot base. Starting directly from the actuator duty-cycle requirements ($v_{\max}=2\text{ m/s}$, $a_{\text{acc}}=a_{\text{dec}}=1\text{ m/s}^2$, $\alpha\in\{-5^\circ,0^\circ,+5^\circ\}$, trapezoidal $[2,25,2,5]\text{ s}$ cycle) and electronics budget ($40\text{ W}$ nominal / $80\text{ W}$ peak, $2.0\text{ h}$ mixed-mission autonomy), the workflow follows the Systems Engineering V-Model in unified $(S,P)$ notation. A five-cell datasheet trade study across 21700 and 18650 formats selects a \textbf{12S2P Molicel INR21700-P45B} pack ($43.2\text{ V}$ nominal, $50.4\text{ V}$ maximum, $9.0\text{ Ah}$, $388.8\text{ Wh}$, $2.08\text{ h}$ autonomy) over a 12S3P Samsung INR18650-30Q alternate, eliminating 33\% of solderless mechanical contact joints (48 vs.\ 72) and saving $280\text{ g}$. Peak sag at end-of-discharge ($I_{\max}=17.36\text{ A}$) remains at $36.71\text{ V} > 36.0\text{ V}$, and worst-case continuous uphill Joule heating ($I_{\text{rms,worst}}=5.66\text{ A}$, $\dot{Q}_{\text{cell}}=0.152\text{ W}$) yields $+7.54\,^\circ\text{C}$ passive natural-convection rise at a Pareto-optimal $3.00\text{ mm}$ inter-cell gap. To guarantee serviceable SELV safety ($\le 25.2\text{ V}$/brick), printability on $220\text{ mm}$ beds, and preload retention under polymer creep, the pack is partitioned into two \textbf{6S2P bolted-compression bricks} clamped by nine M4 tie-rods ($40\text{ N}$/bolt) with $4\times$ series DIN~2093 Belleville disc springs ($0.785\text{ mm}$ travel) and nickel-plated C11000 copper serpentine busbars ($1.95\text{ m}\Omega$ total). Analytical results are dynamically verified in MATLAB R2024a (7/7 unit tests passing, 0 static analyzer issues) and Simscape Battery / Simulink (30-min uphill rise $+1.70\,^\circ\text{C}$, 20\% SoC peak pulse sag $1.66\text{ V}$ to $38.88\text{ V}$), and realized in SolidWorks 2026 as a clash-free 2-brick + tray + BMS/Fuse/XT90-S assembly ($240.0 \times 158.0 \times 103.5\text{ mm}$, $3.144\text{ kg}$, 0 interferences) with STEP, STL, and 2D PDF manufacturing outputs.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\input{sections/01_introduction_and_requirements}
+\input{sections/02_electrical_sizing_and_trade_study}
+\input{sections/03_mechanical_thermal_and_safety_design}
+\input{sections/04_matlab_simscape_verification}
+\input{sections/05_solidworks_cad_and_manufacturing}
+\input{sections/06_bench_validation_and_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

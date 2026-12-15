@@ -1,0 +1,6 @@
+OpenAlex Terms Notice
+=====================
+Timestamp: 2026-12-15
+Terms URL: https://help.openalex.org/
+
+Reminder: Always check the license of the papers retrieved by the literature-search-openalex skill for any restrictions before redistribution or commercial use.

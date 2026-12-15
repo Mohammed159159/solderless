@@ -1,0 +1,333 @@
+\chapter{SolidWorks 3D CAD Design, Interference Verification, and BOM}\label{ch:cad}
+
+Following the electro-mechanical parameter freeze in Chapter~\ref{ch:mechanical} and dynamic verification in Chapter~\ref{ch:simscape}, the complete \texttt{12S2P} solderless pack was modeled parametrically in SolidWorks~2026 (revision~34.4.1). All dimensions, hole patterns, and mass properties derive directly from the MATLAB Stage-3 export tables (\texttt{outputs/cad\_parameters\_12S2P\_21700.csv} and \texttt{outputs/bolt\_and\_cell\_coords\_6S2P\_brick.csv}), ensuring single-source geometric traceability between analytical calculations and physical manufacturing files.
+
+\section{CAD Architecture and Coordinate Convention}\label{sec:cad_arch}
+
+The mechanical hierarchy is organized into four levels:
+\begin{enumerate}
+    \item \textbf{Fifteen native part models} (\texttt{cad/parts/*.SLDPRT}) covering the 3D-printed UL94~V-0 PC-FR structural frames and base tray, C11000 copper busbars, Shore~25A silicone compliance pads, Molicel~INR21700-P45B cells, barley-paper insulator rings, M4~AISI~304 clamping hardware, DIN~2093 Belleville disc-spring stacks, and commercial off-the-shelf (COTS) BMS, fuse holder, and XT90-S disconnect envelopes.
+    \item \textbf{Two reusable sub-assemblies} (\texttt{cad/assemblies/CellUnit\_21700.SLDASM} and \texttt{FastenerStack\_M4.SLDASM}), each verified for zero geometric interference prior to pattern instantiation.
+    \item \textbf{Modular brick assembly} (\texttt{cad/assemblies/Brick\_6S2P.SLDASM}), encapsulating 12~cells in a $6\text{S}2\text{P}$ serpentine topology clamped by nine M4 tie-rod stacks.
+    \item \textbf{Pack-level integration assembly} (\texttt{cad/assemblies/BatteryPack\_12S2P.SLDASM}), seating two opposing \texttt{6S2P} bricks, the 12S~40\,A smart BMS, 30\,A fuse holder, and XT90-S anti-spark connector inside a single PC-FR base tray.
+\end{enumerate}
+
+For \texttt{Brick\_6S2P.SLDASM}, the local Cartesian origin $(0,0,0)$ is placed at the geometric center of the brick footprint on the bottom compression plate datum plane ($Z = 0\,\text{mm}$). The $X$-axis aligns with the six series stages ($S_1$ through $S_6$), the $Y$-axis aligns with the two parallel cells per stage ($P_1, P_2$), and the $+Z$-axis points axially from the bottom compression plate toward the top Belleville-loaded nuts.
+
+\subsection{Brick Z-Axis Stack-Up}\label{subsec:z_stackup}
+
+Table~\ref{tab:z_stackup} details the axial stack-up of \texttt{Brick\_6S2P.SLDASM} from the lowest tie-rod tip ($Z = -5.50\,\text{mm}$) to the upper tie-rod tip ($Z = +91.50\,\text{mm}$). The $97.00\,\text{mm}$ total fastener envelope matches \texttt{TieRod\_M4x97.SLDPRT} exactly, while the polymeric brick body ($Z = 0.00$ to $85.15\,\text{mm}$) plus top clamping hardware ($+6.02\,\text{mm}$) agrees with the Stage-3 analytical height estimate ($H_{\text{brick}} = 91.15\,\text{mm}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Exact axial Z-stack-up of \texttt{Brick\_6S2P.SLDASM} referenced to the bottom compression plate datum ($Z = 0.00\,\text{mm}$).}
+\label{tab:z_stackup}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Stack Element} & \textbf{Thickness / Span (mm)} & \textbf{$Z_{\min}$ (mm)} & \textbf{$Z_{\max}$ (mm)} \\
+\midrule
+Bottom tie-rod thread overhang & $0.50$ & $-5.50$ & $-5.00$ \\
+Bottom \texttt{Nut\_Nyloc\_M4} & $4.00$ & $-5.00$ & $-1.00$ \\
+Bottom \texttt{Washer\_DIN9021\_M4} & $1.00$ & $-1.00$ & $0.00$ \\
+Bottom \texttt{Compression\_Plate\_6S2P} & $5.00$ & $0.00$ & $5.00$ \\
+Bottom \texttt{Silicone\_Pad\_6S2P} & $1.50$ & $5.00$ & $6.50$ \\
+Bottom copper busbars (serpentine / terminal) & $1.00$ & $6.50$ & $7.50$ \\
+\texttt{Cell\_21700\_P45B} + \texttt{Barley\_Paper\_Ring\_21700} & $70.15$ & $7.50$ & $77.65$ \\
+\quad (2$\times$ \texttt{Spacer\_Frame\_6S2P} around cell barrels) & ($10.00$ each) & \multicolumn{2}{c}{Within cell barrel zone} \\
+Top copper busbars (serpentine / terminal) & $1.00$ & $77.65$ & $78.65$ \\
+Top \texttt{Silicone\_Pad\_6S2P} & $1.50$ & $78.65$ & $80.15$ \\
+Top \texttt{Compression\_Plate\_6S2P} & $5.00$ & $80.15$ & $85.15$ \\
+Top \texttt{Washer\_DIN9021\_M4} & $1.00$ & $85.15$ & $86.15$ \\
+\texttt{Belleville\_Stack\_4x\_DIN2093} (compressed) & $1.02$ & $86.15$ & $87.17$ \\
+Top \texttt{Nut\_Nyloc\_M4} & $4.00$ & $87.17$ & $91.17$ \\
+Top tie-rod thread overhang & $0.33$ & $91.17$ & $+91.50$ \\
+\midrule
+\textbf{Total Fastener Bounding Envelope} & \textbf{97.00} & \textbf{$-$5.50} & \textbf{$+$91.50} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Native Part and Sub-Assembly Inventory}\label{sec:cad_inventory}
+
+All 15 native SolidWorks part files and two reusable sub-assemblies are cataloged in Table~\ref{tab:cad_parts}, including verified CAD dimensions, assigned materials and densities, and SolidWorks-computed individual masses. Figure~\ref{fig:spacer_cad} shows the isometric render of \texttt{Spacer\_Frame\_6S2P.SLDPRT}, illustrating the twelve $21.85\,\text{mm}$ slip-fit cell pockets ($+0.30\,\text{mm}$ diametral clearance over $D_{\text{cell,max}} = 21.55\,\text{mm}$) and the nine $4.4\,\text{mm}$ M4 tie-rod clearance bores (five central interstitial bores and four end-perimeter bores).
+
+\begin{table}[htbp]
+\centering
+\caption{Complete SolidWorks~2026 native part (\texttt{cad/parts/*.SLDPRT}) and reusable sub-assembly (\texttt{cad/assemblies/*.SLDASM}) inventory.}
+\label{tab:cad_parts}
+\small
+\begin{tabular}{@{}llllr@{}}
+\toprule
+\textbf{\#} & \textbf{CAD File Name} & \textbf{Key Geometry / Features (mm)} & \textbf{Material ($\rho$, $\text{kg/m}^3$)} & \textbf{Mass (g)} \\
+\midrule
+1  & \texttt{Spacer\_Frame\_6S2P.SLDPRT}       & $164.0 \times 52.4 \times 10.0$, $12\times\varnothing 21.85$, $9\times\varnothing 4.4$ & PC-FR (1200) & 47.39 \\
+2  & \texttt{Compression\_Plate\_6S2P.SLDPRT}  & $164.0 \times 52.4 \times 5.0$, $9\times\varnothing 4.4$ M4 holes & PC-FR (1200) & 50.69 \\
+3  & \texttt{Silicone\_Pad\_6S2P.SLDPRT}       & $146.0 \times 47.0 \times 1.5$, $5\times\varnothing 6.0$ bolt clearance & Shore 25A Silicone (1100) & 11.08 \\
+4  & \texttt{Busbar\_Serpentine\_2P.SLDPRT}    & $36.55 \times 50.275 \times 1.0$, $\varnothing 9.0$ M4 clear., M3 ($\varnothing 3.2$) lug at $Y=+32.0$ & Copper (8960) & 12.18 \\
+5  & \texttt{Busbar\_Terminal\_2P.SLDPRT}      & $12.0 \times 54.275 \times 1.0$, M5 ($\varnothing 5.3$) power lug at $Y=-36.0$ & Copper (8960) & 5.62 \\
+6  & \texttt{Cell\_21700\_P45B.SLDPRT}         & $\varnothing 21.55 \times 70.15$ incl.\ $\varnothing 9.0 \times 0.50$ pos.\ button & P45B Equivalent & 69.69 \\
+7  & \texttt{Barley\_Paper\_Ring\_21700.SLDPRT}& $21.50\,\text{OD} \times 10.0\,\text{ID} \times 0.25$ & Barley Paper & 0.089 \\
+8  & \texttt{TieRod\_M4x97.SLDPRT}             & $\varnothing 4.0 \times 97.0$ & AISI 304 (8000) & 9.75 \\
+9  & \texttt{Washer\_DIN9021\_M4.SLDPRT}       & $12.0\,\text{OD} \times 4.3\,\text{ID} \times 1.0$ & AISI 304 (8000) & 0.789 \\
+10 & \texttt{Belleville\_Stack\_4x\_DIN2093.SLDPRT} & $8.0\,\text{OD} \times 4.2\,\text{ID} \times 1.02$ (4$\times$ compressed) & Spring Steel (7850) & 0.292 \\
+11 & \texttt{Nut\_Nyloc\_M4.SLDPRT}            & $7.0$ hex A/F $\times 4.0$, $\varnothing 4.05$ bore & AISI 304 (8000) & 0.946 \\
+12 & \texttt{BMS\_12S\_40A.SLDPRT}             & $115.0 \times 24.0 \times 14.0$ & 6061 Alloy (2700) & 104.20 \\
+13 & \texttt{Fuse\_Holder\_30A.SLDPRT}         & $42.0 \times 22.0 \times 20.0$ & PC-FR (1200) & 22.09 \\
+14 & \texttt{Connector\_XT90S.SLDPRT}          & $22.0 \times 11.0 \times 21.0$ & Nylon PA66 (1140) & 5.75 \\
+15 & \texttt{Pack\_Base\_Tray\_12S2P.SLDPRT}   & $240.0 \times 158.0 \times 24.0$; pocket $226\times 146$ ($z=12.0$); & PC-FR (1200) & 512.53 \\
+   &                                           & trenches $X\in[-84.5,+84.5]$ ($z=5.5$); $4\times\varnothing 5.5$ M5 mounts & & \\
+\midrule
+S1 & \texttt{CellUnit\_21700.SLDASM}         & \texttt{Cell\_21700\_P45B} + \texttt{Barley\_Paper\_Ring\_21700} (0 clashes) & Assembly & 69.78 \\
+S2 & \texttt{FastenerStack\_M4.SLDASM}         & \texttt{TieRod\_M4x97} + $2\times$ washer + Belleville stack + $2\times$ nut (0 clashes) & Assembly & 13.51 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{spacer_frame_iso.png}
+    \caption{Isometric SolidWorks render of \texttt{Spacer\_Frame\_6S2P.SLDPRT} ($164.0 \times 52.4 \times 10.0\,\text{mm}$, PC-FR) showing the twelve $\varnothing 21.85\,\text{mm}$ slip-fit cell pockets and nine $\varnothing 4.4\,\text{mm}$ tie-rod clearance holes.}
+    \label{fig:spacer_cad}
+\end{figure}
+
+\section{Modular \texttt{Brick\_6S2P.SLDASM} Assembly Verification}\label{sec:brick_cad}
+
+The \texttt{Brick\_6S2P.SLDASM} sub-pack integrates 34~components and sub-assemblies: 12~\texttt{CellUnit\_21700} assemblies arranged in alternating $2\text{P}$ serpentine polarity across six series stages, 9~\texttt{FastenerStack\_M4} tie-rod assemblies, 2~\texttt{Spacer\_Frame\_6S2P} rings, 2~\texttt{Compression\_Plate\_6S2P} end plates, 2~\texttt{Silicone\_Pad\_6S2P} foam backing strips, 5~\texttt{Busbar\_Serpentine\_2P} inter-stage bridges, and 2~\texttt{Busbar\_Terminal\_2P} current collectors.
+
+Each \texttt{Busbar\_Serpentine\_2P} features a $\varnothing 9.0\,\text{mm}$ central cutout to clear the M4 tie-rods and M4 nuts/spacers with $>2.3\,\text{mm}$ radial insulation clearance, plus an integral M3 ($\varnothing 3.2\,\text{mm}$) balance-tap lug protruding to $Y = +32.0\,\text{mm}$. The two terminal collector busbars expose M5 ($\varnothing 5.3\,\text{mm}$) power lugs extending in the opposite direction to $Y = -36.0\,\text{mm}$, physically separating high-current traction leads from low-current BMS sense wiring.
+
+SolidWorks verification of \texttt{Brick\_6S2P.SLDASM} confirmed:
+\begin{itemize}
+    \item \textbf{Bounding box:} $166.0 \times 68.0 \times 97.0\,\text{mm}$ ($X$-span bounded by the $\varnothing 12.0\,\text{mm}$ outer corner fender washers at $X = \pm 77.0\,\text{mm}$; $Y$-span bounded by the opposing M3 balance lug at $+32.0\,\text{mm}$ and M5 power lug at $-36.0\,\text{mm}$; $Z$-span bounded by the $97.0\,\text{mm}$ tie-rods).
+    \item \textbf{SolidWorks mass:} $1.2495\,\text{kg}$, matching the analytical part-sum mass of $1.2494\,\text{kg}$.
+    \item \textbf{Interference detection:} \textbf{0 clashes} across all 34~instances.
+\end{itemize}
+
+Figure~\ref{fig:brick_cad} presents the four-view orthographic and isometric renders of the verified \texttt{Brick\_6S2P.SLDASM} assembly.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{brick_6s2p_iso.png}
+        \caption{Isometric view.}
+        \label{fig:brick_iso}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{brick_6s2p_front.png}
+        \caption{Front view ($X$--$Z$ plane).}
+        \label{fig:brick_front}
+    \end{subfigure}
+    \vspace{0.8em}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{brick_6s2p_top.png}
+        \caption{Top view ($X$--$Y$ plane).}
+        \label{fig:brick_top}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{brick_6s2p_right.png}
+        \caption{Right side view ($Y$--$Z$ plane).}
+        \label{fig:brick_right}
+    \end{subfigure}
+    \caption{Multi-view SolidWorks renders of \texttt{Brick\_6S2P.SLDASM} ($166.0 \times 68.0 \times 97.0\,\text{mm}$, $1.2495\,\text{kg}$, zero clashes), showing the opposing M3 balance-tap lugs ($Y = +32.0\,\text{mm}$), M5 power lugs ($Y = -36.0\,\text{mm}$), and M4 Belleville tie-rod clamping stacks.}
+    \label{fig:brick_cad}
+\end{figure}
+
+\section{Full Pack Integration and Interference Resolution}\label{sec:pack_cad}
+
+\texttt{BatteryPack\_12S2P.SLDASM} seats two \texttt{Brick\_6S2P} sub-assemblies and the power/protection electronics inside \texttt{Pack\_Base\_Tray\_12S2P.SLDPRT} ($240.0 \times 158.0 \times 24.0\,\text{mm}$ outer envelope, $226 \times 146\,\text{mm}$ main pocket floor at $z = 12.0\,\text{mm}$, and four $\varnothing 5.5\,\text{mm}$ M5 chassis mounting holes). Component placements in the pack assembly frame are:
+\begin{itemize}
+    \item \textbf{Brick~1:} $(Y = -34.0\,\text{mm}, Z = 12.0\,\text{mm})$, oriented so its M3 balance-tap lugs face inward toward $Y = -2.0\,\text{mm}$ and its M5 power terminals face outward toward $Y = -70.0\,\text{mm}$.
+    \item \textbf{Brick~2:} $(Y = +34.0\,\text{mm}, Z = 12.0\,\text{mm}, r_z = 180^\circ)$, rotating the brick symmetrically so its M3 balance-tap lugs face inward toward $Y = +2.0\,\text{mm}$ while its M5 terminals face outward toward $Y = +70.0\,\text{mm}$. This $180^\circ$ symmetry naturally opens a $4.0\,\text{mm}$ central clearance corridor along $Y \in [-2.0, +2.0]\,\text{mm}$ for the 12S balance-tap harness.
+    \item \textbf{Electronics Bay:} \texttt{BMS\_12S\_40A} at $(101, 0, 12, r_z = 90^\circ)$, \texttt{Fuse\_Holder\_30A} at $(128, -25, 12, r_z = 90^\circ)$, and \texttt{Connector\_XT90S} at $(128, +30, 12, r_z = 90^\circ)$.
+\end{itemize}
+
+\subsection{Interference Resolution Case Study: Corner Washer vs.\ Nut-Relief Trench}\label{subsec:interference_fix}
+
+Because the bottom M4 tie-rod nuts, fender washers, and thread tips protrude $-5.50\,\text{mm}$ below each brick's $Z = 0.00\,\text{mm}$ datum (Table~\ref{tab:z_stackup}), seating the bricks at $Z = 12.0\,\text{mm}$ requires recessed nut-relief trenches in \texttt{Pack\_Base\_Tray\_12S2P} down to $z = 5.50\,\text{mm}$, providing $1.00\,\text{mm}$ vertical clearance under the tie-rod tips while preserving a $5.50\,\text{mm}$ solid PC-FR tray floor.
+
+During the initial SolidWorks \texttt{check\_interference} audit on \texttt{BatteryPack\_12S2P.SLDASM}, eight minor interference volumes of \textbf{$4.5016\,\text{mm}^3$ each} were flagged at the outer corners of both bricks. Root-cause inspection revealed that the initial nut-relief trenches (\texttt{NutTrench1} and \texttt{NutTrench2}) terminated at $X = \pm 82.0\,\text{mm}$ (matching the $164.0\,\text{mm}$ compression plate length), whereas the four outer corner DIN~9021 M4 fender washers ($\varnothing 12.0\,\text{mm}$) centered at $X = \pm 77.00\,\text{mm}$ extend radially to $X = \pm(77.00 + 6.00) = \pm 83.00\,\text{mm}$. Consequently, all eight bottom corner washers clipped $1.00\,\text{mm}$ into the end walls of the tray trenches.
+
+Widening \texttt{NutTrench1} and \texttt{NutTrench2} parametrically to $X \in [-84.5, +84.5]\,\text{mm}$ introduced $1.50\,\text{mm}$ lateral clearance beyond the outer rim of every fender washer. Following assembly rebuild, SolidWorks interference detection verified \textbf{0 clashes} across the entire pack. The finalized \texttt{BatteryPack\_12S2P.SLDASM} measures \textbf{$240.0 \times 158.0 \times 103.5\,\text{mm}$} with a SolidWorks mass of \textbf{$3.144\,\text{kg}$} ($5.24\%$ of the $60\,\text{kg}$ mobile base, including the $512.53\,\text{g}$ structural PC-FR mounting tray). Figure~\ref{fig:pack_cad} displays five rendered views of the clash-free pack assembly.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{pack_12s2p_iso.png}
+        \caption{Front-right isometric view.}
+        \label{fig:pack_iso}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{pack_12s2p_rear_iso.png}
+        \caption{Rear isometric view.}
+        \label{fig:pack_rear_iso}
+    \end{subfigure}
+    \vspace{0.6em}
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{pack_12s2p_top.png}
+        \caption{Top view showing $4.0\,\text{mm}$ balance corridor and electronics bay.}
+        \label{fig:pack_top}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{pack_12s2p_front.png}
+        \caption{Front elevation.}
+        \label{fig:pack_front}
+    \end{subfigure}
+    \vspace{0.6em}
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{pack_12s2p_right.png}
+        \caption{Right side elevation.}
+        \label{fig:pack_right}
+    \end{subfigure}
+    \caption{Five-view SolidWorks renders of the verified \texttt{BatteryPack\_12S2P.SLDASM} ($240.0 \times 158.0 \times 103.5\,\text{mm}$, $3.144\,\text{kg}$, zero clashes after widening \texttt{NutTrench1/2} to $\pm 84.5\,\text{mm}$).}
+    \label{fig:pack_cad}
+\end{figure}
+
+\section{Master CAD Parameters, Brick Coordinates, BOM, and Exports}\label{sec:cad_tables}
+
+Table~\ref{tab:cad_master_params} reproduces the complete 33-parameter dataset exported by \texttt{src/exportCadParameters.m} to \texttt{outputs/cad\_parameters\_12S2P\_21700.csv} that governs both MATLAB verification and SolidWorks modeling. Table~\ref{tab:brick_coords} lists all 21 exact planar feature coordinates (12~cell pockets and 9~M4 tie-rod bores) for one \texttt{6S2P} brick from \texttt{outputs/bolt\_and\_cell\_coords\_6S2P\_brick.csv}.
+
+\begin{table}[htbp]
+\centering
+\caption{Master CAD parameter table from \texttt{outputs/cad\_parameters\_12S2P\_21700.csv}.}
+\label{tab:cad_master_params}
+\small
+\begin{tabular}{@{}lllp{6.8cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Units} & \textbf{Description} \\
+\midrule
+\texttt{D\_cell\_max\_mm}        & 21.55   & mm     & Maximum cell outer diameter \\
+\texttt{D\_pocket\_mm}           & 21.85   & mm     & Holder pocket diameter ($D_{\max} + 0.3\,\text{mm}$ slip fit) \\
+\texttt{L\_cell\_max\_mm}        & 70.15   & mm     & Maximum cell length \\
+\texttt{s\_min\_mm}              & 2.8     & mm     & Hard minimum cell gap floor for webbing and M4 tie-rod \\
+\texttt{s\_opt\_mm}              & 3       & mm     & Selected Pareto-optimal cell-to-cell air gap \\
+\texttt{pitch\_opt\_mm}          & 24.55   & mm     & Center-to-center cell pitch ($D_{\max} + s_{\text{opt}}$) \\
+\texttt{numBricks}               & 2       & count  & Number of modular 6S bricks in pack \\
+\texttt{S\_brick}                & 6       & series & Series stages per brick \\
+\texttt{P\_brick}                & 2       & parallel & Parallel cells per stage \\
+\texttt{N\_cells\_brick}         & 12      & count  & Cells per brick \\
+\texttt{V\_brick\_max\_V}        & 25.2    & V      & Maximum brick voltage (SELV $\le 60\,\text{V}$) \\
+\texttt{L\_brick\_mm}            & 164     & mm     & Brick compression plate $X$ length \\
+\texttt{W\_brick\_mm}            & 52.4    & mm     & Brick compression plate $Y$ width \\
+\texttt{H\_brick\_mm}            & 91.15   & mm     & Brick overall $Z$ height \\
+\texttt{holder\_height\_mm}      & 10      & mm     & 3D-printed spacer holder ring height \\
+\texttt{plate\_thick\_mm}        & 5       & mm     & End compression plate thickness \\
+\texttt{silicone\_pad\_thick\_mm}& 1.5     & mm     & Silicone foam compliance pad thickness per side \\
+\texttt{busbar\_width\_mm}       & 12      & mm     & C11000 copper busbar lane width \\
+\texttt{busbar\_thick\_mm}       & 1       & mm     & C11000 copper busbar thickness \\
+\texttt{bolt\_diameter\_mm}      & 4       & mm     & M4 tie-rod nominal diameter \\
+\texttt{bolt\_hole\_mm}          & 4.4     & mm     & M4 tie-rod clearance hole diameter \\
+\texttt{washer\_od\_mm}          & 12      & mm     & DIN~9021 M4 fender washer outer diameter \\
+\texttt{N\_bolts\_brick}         & 9       & count  & Number of M4 tie-rods per brick \\
+\texttt{F\_cell\_target\_N}      & 30      & N      & Target axial clamping force per cell \\
+\texttt{F\_bolt\_N}              & 40      & N      & Preload force per M4 tie-rod \\
+\texttt{T\_tight\_Nm}            & 0.032   & N$\cdot$m & Nominal M4 nut tightening torque ($K = 0.20$) \\
+\texttt{SF\_creep}               & 24.473  & ratio  & Polymer compressive creep safety factor at $50\,^\circ\text{C}$ \\
+\texttt{belleville\_travel\_mm}  & 0.7854  & mm     & DIN~2093 Belleville stack working travel \\
+\texttt{DeltaT\_cell\_C}         & 7.538   & $^\circ\text{C}$ & Passive natural convection rise (continuous uphill) \\
+\texttt{Vol\_pack\_L}            & 1.7466  & L      & Total 2-brick pack volume including BMS bay \\
+\texttt{EnergyDens\_WhL}         & 222.60  & Wh/L   & Pack volumetric energy density \\
+\texttt{TotalPackMass\_kg}       & 2.7316  & kg     & Bare analytical pack mass (excl.\ $0.513\,\text{kg}$ base tray) \\
+\texttt{SpecificEnergy\_Whkg}    & 142.33  & Wh/kg  & Pack gravimetric specific energy (bare pack) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact \texttt{6S2P} brick cell pocket and M4 tie-rod bore coordinates from \texttt{outputs/bolt\_and\_cell\_coords\_6S2P\_brick.csv}.}
+\label{tab:brick_coords}
+\small
+\begin{tabular}{@{}lllccrrr@{}}
+\toprule
+\textbf{EntityType} & \textbf{EntityID} & \textbf{SubType} & \textbf{SeriesStage} & \textbf{ParallelIdx} & \textbf{TopPolarity} & \textbf{$X$ (mm)} & \textbf{$Y$ (mm)} \\
+\midrule
+Cell & \texttt{S1\_P1} & CellPocket & 1 & 1 & $+$ & $-61.375$ & $-12.275$ \\
+Cell & \texttt{S1\_P2} & CellPocket & 1 & 2 & $+$ & $-61.375$ & $+12.275$ \\
+Cell & \texttt{S2\_P1} & CellPocket & 2 & 1 & $-$ & $-36.825$ & $-12.275$ \\
+Cell & \texttt{S2\_P2} & CellPocket & 2 & 2 & $-$ & $-36.825$ & $+12.275$ \\
+Cell & \texttt{S3\_P1} & CellPocket & 3 & 1 & $+$ & $-12.275$ & $-12.275$ \\
+Cell & \texttt{S3\_P2} & CellPocket & 3 & 2 & $+$ & $-12.275$ & $+12.275$ \\
+Cell & \texttt{S4\_P1} & CellPocket & 4 & 1 & $-$ & $+12.275$ & $-12.275$ \\
+Cell & \texttt{S4\_P2} & CellPocket & 4 & 2 & $-$ & $+12.275$ & $+12.275$ \\
+Cell & \texttt{S5\_P1} & CellPocket & 5 & 1 & $+$ & $+36.825$ & $-12.275$ \\
+Cell & \texttt{S5\_P2} & CellPocket & 5 & 2 & $+$ & $+36.825$ & $+12.275$ \\
+Cell & \texttt{S6\_P1} & CellPocket & 6 & 1 & $-$ & $+61.375$ & $-12.275$ \\
+Cell & \texttt{S6\_P2} & CellPocket & 6 & 2 & $-$ & $+61.375$ & $+12.275$ \\
+\midrule
+Bolt\_M4 & \texttt{B\_INT\_1} & Interior     & 0 & 0 & N/A & $-49.10$ & $0.00$ \\
+Bolt\_M4 & \texttt{B\_INT\_2} & Interior     & 0 & 0 & N/A & $-24.55$ & $0.00$ \\
+Bolt\_M4 & \texttt{B\_INT\_3} & Interior     & 0 & 0 & N/A & $0.00$   & $0.00$ \\
+Bolt\_M4 & \texttt{B\_INT\_4} & Interior     & 0 & 0 & N/A & $+24.55$ & $0.00$ \\
+Bolt\_M4 & \texttt{B\_INT\_5} & Interior     & 0 & 0 & N/A & $+49.10$ & $0.00$ \\
+Bolt\_M4 & \texttt{B\_END\_1} & PerimeterEnd & 0 & 0 & N/A & $-77.00$ & $-12.275$ \\
+Bolt\_M4 & \texttt{B\_END\_2} & PerimeterEnd & 0 & 0 & N/A & $-77.00$ & $+12.275$ \\
+Bolt\_M4 & \texttt{B\_END\_3} & PerimeterEnd & 0 & 0 & N/A & $+77.00$ & $-12.275$ \\
+Bolt\_M4 & \texttt{B\_END\_4} & PerimeterEnd & 0 & 0 & N/A & $+77.00$ & $+12.275$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Complete Pack Bill of Materials and Manufacturing Exports}\label{subsec:bom_exports}
+
+Table~\ref{tab:pack_bom} lists the complete production Bill of Materials (BOM) for one \texttt{12S2P} pack including the PC-FR structural base tray, and Table~\ref{tab:mfg_exports} inventories all neutral STEP, additive-manufacturing STL, and dimensioned engineering PDF drawings generated directly from SolidWorks~2026.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete Bill of Materials (BOM) for the \texttt{12S2P} solderless mobile-base battery pack.}
+\label{tab:pack_bom}
+\small
+\begin{tabular}{@{}rlp{9.8cm}@{}}
+\toprule
+\textbf{Qty} & \textbf{Component} & \textbf{Exact Engineering Specification} \\
+\midrule
+24 & Cylindrical Cells               & \textbf{Molicel INR21700-P45B} (matched DCIR/OCV batch; 12 per brick) \\
+4  & Spacer Frames                   & $164.0 \times 52.4 \times 10.0\,\text{mm}$, UL94~V-0 \textbf{PC-FR} (60\% gyroid infill; 2 per brick) \\
+4  & Compression End Plates          & $164.0 \times 52.4 \times 5.0\,\text{mm}$, UL94~V-0 \textbf{PC-FR} (2 per brick) \\
+1  & Pack Base Tray                  & $240.0 \times 158.0 \times 24.0\,\text{mm}$, UL94~V-0 \textbf{PC-FR}, $4\times\varnothing 5.5\,\text{mm}$ M5 chassis mounts \\
+10 & Serpentine Inter-Stage Busbars  & Nickel-plated \textbf{C11000 Cu}, $36.55 \times 50.275 \times 1.0\,\text{mm}$, $\varnothing 9.0\,\text{mm}$ M4 clear., M3 ($\varnothing 3.2\,\text{mm}$) tap lug \\
+4  & Terminal Collector Busbars      & Nickel-plated \textbf{C11000 Cu}, $12.0 \times 54.275 \times 1.0\,\text{mm}$, M5 ($\varnothing 5.3\,\text{mm}$) power lug \\
+18 & M4 Tie-Rods                     & \textbf{M4 $\times$ 97\,mm} AISI~304 stainless steel threaded rod (9 per brick) \\
+36 & Nyloc Lock Nuts                 & \textbf{M4} DIN~985 AISI~304 stainless Nyloc nuts (2 per tie-rod) \\
+36 & Fender Washers                  & \textbf{DIN~9021 M4} ($12.0\,\text{mm OD} \times 4.3\,\text{mm ID} \times 1.0\,\text{mm}$), AISI~304 \\
+72 & Belleville Disc Springs         & \textbf{DIN~2093 Series~C $8 \times 4.2 \times 0.20\,\text{mm}$} spring steel (4 in series \texttt{()()} per bolt) \\
+4  & Compliant Backing Pads          & Closed-cell silicone sponge, \textbf{Shore~25A}, $146.0 \times 47.0 \times 1.5\,\text{mm}$ \\
+24 & Positive Terminal Insulators    & Adhesive \textbf{barley / fish paper} rings, $21.5\,\text{mm OD} \times 10.0\,\text{mm ID} \times 0.25\,\text{mm}$ \\
+1  & 12S Smart BMS                   & \textbf{12S Li-ion 30--40\,A cont.\ / 60\,A peak}, OV $4.20\,\text{V}$, UV $2.90\,\text{V}$, OT $55\,^\circ\text{C}$, $\ge 3$ NTC probes \\
+1  & Main Fuse + Disconnect          & \textbf{30\,A $\ge 58\,\text{V}$ DC} slow-blow fuse + \textbf{XT90-S} anti-spark connector + \textbf{10\,AWG} silicone wire \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Manufacturing export inventory generated from SolidWorks~2026.}
+\label{tab:mfg_exports}
+\small
+\begin{tabular}{@{}llrl@{}}
+\toprule
+\textbf{Artifact Path} & \textbf{Format} & \textbf{Size (Bytes)} & \textbf{Manufacturing Purpose} \\
+\midrule
+\texttt{cad/exports/Brick\_6S2P.STEP}               & STEP AP214 & 575,973 & Neutral 3D exchange for modular \texttt{6S2P} brick \\
+\texttt{cad/exports/BatteryPack\_12S2P.STEP}        & STEP AP214 & 786,907 & Neutral 3D exchange for full \texttt{12S2P} pack \& robot integration \\
+\texttt{cad/exports/Spacer\_Frame\_6S2P.STL}        & Binary STL & 174,284 & FDM 3D printing (PC-FR, 2$\times$ per brick) \\
+\texttt{cad/exports/Compression\_Plate\_6S2P.STL}   & Binary STL &  83,084 & FDM 3D printing (PC-FR, 2$\times$ per brick) \\
+\texttt{cad/exports/Pack\_Base\_Tray\_12S2P.STL}    & Binary STL &  65,684 & FDM 3D printing (PC-FR, 1$\times$ per pack) \\
+\texttt{cad/drawings/Spacer\_Frame\_6S2P.PDF}       & PDF Drawing &  50,354 & 4-view drawing, 29 dimensions at 1:2 scale \\
+\texttt{cad/drawings/Compression\_Plate\_6S2P.PDF}  & PDF Drawing &  41,163 & 4-view drawing, 21 dimensions at 1:2 scale \\
+\texttt{cad/drawings/Busbar\_Serpentine\_2P.PDF}    & PDF Drawing &  38,666 & 4-view sheet-metal / laser-cut drawing, 13 dims at 1:1 scale \\
+\bottomrule
+\end{tabular}
+\end{table}

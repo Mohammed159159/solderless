@@ -1,0 +1,6 @@
+arXiv API Terms Notice
+======================
+Timestamp: 2026-12-15
+Terms URL: https://info.arxiv.org/help/api/index.html
+
+Reminder: Always check the license of the papers retrieved by the literature-search-arxiv skill for any restrictions (e.g., arXiv non-exclusive license vs CC BY) and respect the 1 request per 3 seconds rate limit.

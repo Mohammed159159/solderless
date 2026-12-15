@@ -1,0 +1,418 @@
+{
+  "architecture": "2-brick modular 12S2P solderless pack",
+  "cellName": "Molicel_INR21700_P45B",
+  "parameters": [
+    {
+      "Parameter": "D_cell_max_mm",
+      "Value": 21.55,
+      "Units": "mm",
+      "Description": "Maximum cell outer diameter"
+    },
+    {
+      "Parameter": "D_pocket_mm",
+      "Value": 21.85,
+      "Units": "mm",
+      "Description": "Holder pocket diameter (D_max + 0.3 mm slip fit)"
+    },
+    {
+      "Parameter": "L_cell_max_mm",
+      "Value": 70.15,
+      "Units": "mm",
+      "Description": "Maximum cell length"
+    },
+    {
+      "Parameter": "s_min_mm",
+      "Value": 2.8,
+      "Units": "mm",
+      "Description": "Hard minimum cell gap floor for webbing and M4 tie-rod"
+    },
+    {
+      "Parameter": "s_opt_mm",
+      "Value": 3,
+      "Units": "mm",
+      "Description": "Selected Pareto-optimal cell-to-cell air gap"
+    },
+    {
+      "Parameter": "pitch_opt_mm",
+      "Value": 24.55,
+      "Units": "mm",
+      "Description": "Center-to-center cell pitch (D_max + s_opt)"
+    },
+    {
+      "Parameter": "numBricks",
+      "Value": 2,
+      "Units": "count",
+      "Description": "Number of modular 6S bricks in pack"
+    },
+    {
+      "Parameter": "S_brick",
+      "Value": 6,
+      "Units": "series",
+      "Description": "Series stages per brick"
+    },
+    {
+      "Parameter": "P_brick",
+      "Value": 2,
+      "Units": "parallel",
+      "Description": "Parallel cells per stage"
+    },
+    {
+      "Parameter": "N_cells_brick",
+      "Value": 12,
+      "Units": "count",
+      "Description": "Cells per brick"
+    },
+    {
+      "Parameter": "V_brick_max_V",
+      "Value": 25.200000000000003,
+      "Units": "V",
+      "Description": "Maximum brick voltage (SELV <= 60 V)"
+    },
+    {
+      "Parameter": "L_brick_mm",
+      "Value": 164,
+      "Units": "mm",
+      "Description": "Brick compression plate X length"
+    },
+    {
+      "Parameter": "W_brick_mm",
+      "Value": 52.400000000000006,
+      "Units": "mm",
+      "Description": "Brick compression plate Y width"
+    },
+    {
+      "Parameter": "H_brick_mm",
+      "Value": 91.15,
+      "Units": "mm",
+      "Description": "Brick overall Z height"
+    },
+    {
+      "Parameter": "holder_height_mm",
+      "Value": 10,
+      "Units": "mm",
+      "Description": "3D-printed spacer holder ring height"
+    },
+    {
+      "Parameter": "plate_thick_mm",
+      "Value": 5,
+      "Units": "mm",
+      "Description": "End compression plate thickness"
+    },
+    {
+      "Parameter": "silicone_pad_thick_mm",
+      "Value": 1.5,
+      "Units": "mm",
+      "Description": "Silicone foam compliance pad thickness per side"
+    },
+    {
+      "Parameter": "busbar_width_mm",
+      "Value": 12,
+      "Units": "mm",
+      "Description": "C11000 copper busbar lane width"
+    },
+    {
+      "Parameter": "busbar_thick_mm",
+      "Value": 1,
+      "Units": "mm",
+      "Description": "C11000 copper busbar thickness"
+    },
+    {
+      "Parameter": "bolt_diameter_mm",
+      "Value": 4,
+      "Units": "mm",
+      "Description": "M4 tie-rod nominal diameter"
+    },
+    {
+      "Parameter": "bolt_hole_mm",
+      "Value": 4.4,
+      "Units": "mm",
+      "Description": "M4 tie-rod clearance hole diameter"
+    },
+    {
+      "Parameter": "washer_od_mm",
+      "Value": 12,
+      "Units": "mm",
+      "Description": "DIN 9021 M4 fender washer outer diameter"
+    },
+    {
+      "Parameter": "N_bolts_brick",
+      "Value": 9,
+      "Units": "count",
+      "Description": "Number of M4 tie-rods per brick"
+    },
+    {
+      "Parameter": "F_cell_target_N",
+      "Value": 30,
+      "Units": "N",
+      "Description": "Target axial clamping force per cell"
+    },
+    {
+      "Parameter": "F_bolt_N",
+      "Value": 40,
+      "Units": "N",
+      "Description": "Preload force per M4 tie-rod"
+    },
+    {
+      "Parameter": "T_tight_Nm",
+      "Value": 0.032,
+      "Units": "N*m",
+      "Description": "Nominal M4 nut tightening torque (K=0.20)"
+    },
+    {
+      "Parameter": "SF_creep",
+      "Value": 24.473006771464487,
+      "Units": "ratio",
+      "Description": "Polymer compressive creep safety factor at 50 degC"
+    },
+    {
+      "Parameter": "belleville_travel_mm",
+      "Value": 0.78540252510492792,
+      "Units": "mm",
+      "Description": "DIN 2093 Belleville stack working travel"
+    },
+    {
+      "Parameter": "DeltaT_cell_C",
+      "Value": 7.5383037257714651,
+      "Units": "degC",
+      "Description": "Passive natural convection temperature rise (continuous uphill)"
+    },
+    {
+      "Parameter": "Vol_pack_L",
+      "Value": 1.74661328,
+      "Units": "L",
+      "Description": "Total 2-brick pack volume including BMS bay"
+    },
+    {
+      "Parameter": "EnergyDens_WhL",
+      "Value": 222.60222365880557,
+      "Units": "Wh/L",
+      "Description": "Pack volumetric energy density"
+    },
+    {
+      "Parameter": "TotalPackMass_kg",
+      "Value": 2.7316465598138695,
+      "Units": "kg",
+      "Description": "Total pack mass including cells, holders, copper, bolts, BMS"
+    },
+    {
+      "Parameter": "SpecificEnergy_Whkg",
+      "Value": 142.33173709943364,
+      "Units": "Wh/kg",
+      "Description": "Pack gravimetric specific energy"
+    }
+  ],
+  "busbar": {
+    "Material": "Nickel-plated C11000 Cu",
+    "Width_mm": 12,
+    "Thick_mm": 1,
+    "CrossSection_mm2": 12,
+    "J_cont_Amm2": 0.47158118094174589,
+    "J_peak_Amm2": 1.4468664637196065,
+    "R_bus_series_actual_mOhm": 1.9492365851333333,
+    "P_bus_loss_worst_W": 0.062422330320288252,
+    "InterBrickJumper": "10 AWG silicone (0.25 m) + XT90-S",
+    "MainFuseRating_A": 30,
+    "MainFuseVoltage_V": 58,
+    "I_peak_pack_A": 17.362397564635277,
+    "E_cell_bus_margin_pct": 75.634542685833338,
+    "TotalCopperMass_kg": 0.140577248,
+    "V_pack_nom_V": 43.2
+  },
+  "fasteners": {
+    "N_bolts_brick": 9,
+    "N_bolts_total": 18,
+    "F_cell_N": 30,
+    "F_brick_N": 360,
+    "F_bolt_N": 40,
+    "TighteningTorque_Nm": 0.032,
+    "Sigma_bolt_MPa": 4.5558086560364464,
+    "SF_bolt": 98.775,
+    "WasherOD_mm": 12,
+    "Sigma_comp_MPa": 0.40861346108317165,
+    "Sigma_creep_allow_MPa": 10,
+    "SF_creep": 24.473006771464487,
+    "BellevilleSpec": "DIN 2093 8x4.2x0.20 mm (4x series)",
+    "Belleville_h0_mm": 0.25,
+    "Belleville_s_single_mm": 0.19635063127623198,
+    "Belleville_deflection_pct": 78.540252510492792,
+    "numSeriesSprings": 4,
+    "stackWorkingTravel_mm": 0.78540252510492792,
+    "stackFlatTravel_mm": 1
+  },
+  "massBudget": {
+    "Cells_kg": 1.6800000000000002,
+    "HoldersAndPlates_kg": 0.25575155181386922,
+    "Busbars_kg": 0.140577248,
+    "FastenersAndSprings_kg": 0.2286,
+    "BMS_Wiring_Fuse_kg": 0.22999999999999998,
+    "Pads_Insulation_Wrap_kg": 0.19671776000000002,
+    "TotalPackMass_kg": 2.7316465598138695,
+    "SpecificEnergy_Whkg": 142.33173709943364,
+    "RobotMassFraction_pct": 4.5527442663564486
+  },
+  "checks": {
+    "spacingFloorPass": true,
+    "printBedPass": true,
+    "thermalPass": true,
+    "cellTempPass": true,
+    "busbarCurrentDensPass": true,
+    "creepSafetyPass": true,
+    "boltTensilePass": true,
+    "bellevilleTravelPass": true,
+    "brickSelvPass": true
+  },
+  "cellCoords_6S2P_brick": [
+    {
+      "CellID": "S1_P1",
+      "SeriesStage": 1,
+      "ParallelIdx": 1,
+      "TopPolarity": "+",
+      "X_mm": -61.375,
+      "Y_mm": -12.275
+    },
+    {
+      "CellID": "S1_P2",
+      "SeriesStage": 1,
+      "ParallelIdx": 2,
+      "TopPolarity": "+",
+      "X_mm": -61.375,
+      "Y_mm": 12.275
+    },
+    {
+      "CellID": "S2_P1",
+      "SeriesStage": 2,
+      "ParallelIdx": 1,
+      "TopPolarity": "-",
+      "X_mm": -36.825,
+      "Y_mm": -12.275
+    },
+    {
+      "CellID": "S2_P2",
+      "SeriesStage": 2,
+      "ParallelIdx": 2,
+      "TopPolarity": "-",
+      "X_mm": -36.825,
+      "Y_mm": 12.275
+    },
+    {
+      "CellID": "S3_P1",
+      "SeriesStage": 3,
+      "ParallelIdx": 1,
+      "TopPolarity": "+",
+      "X_mm": -12.275,
+      "Y_mm": -12.275
+    },
+    {
+      "CellID": "S3_P2",
+      "SeriesStage": 3,
+      "ParallelIdx": 2,
+      "TopPolarity": "+",
+      "X_mm": -12.275,
+      "Y_mm": 12.275
+    },
+    {
+      "CellID": "S4_P1",
+      "SeriesStage": 4,
+      "ParallelIdx": 1,
+      "TopPolarity": "-",
+      "X_mm": 12.275,
+      "Y_mm": -12.275
+    },
+    {
+      "CellID": "S4_P2",
+      "SeriesStage": 4,
+      "ParallelIdx": 2,
+      "TopPolarity": "-",
+      "X_mm": 12.275,
+      "Y_mm": 12.275
+    },
+    {
+      "CellID": "S5_P1",
+      "SeriesStage": 5,
+      "ParallelIdx": 1,
+      "TopPolarity": "+",
+      "X_mm": 36.825,
+      "Y_mm": -12.275
+    },
+    {
+      "CellID": "S5_P2",
+      "SeriesStage": 5,
+      "ParallelIdx": 2,
+      "TopPolarity": "+",
+      "X_mm": 36.825,
+      "Y_mm": 12.275
+    },
+    {
+      "CellID": "S6_P1",
+      "SeriesStage": 6,
+      "ParallelIdx": 1,
+      "TopPolarity": "-",
+      "X_mm": 61.375,
+      "Y_mm": -12.275
+    },
+    {
+      "CellID": "S6_P2",
+      "SeriesStage": 6,
+      "ParallelIdx": 2,
+      "TopPolarity": "-",
+      "X_mm": 61.375,
+      "Y_mm": 12.275
+    }
+  ],
+  "boltCoords_6S2P_brick": [
+    {
+      "BoltID": "B_INT_1",
+      "Zone": "Interior",
+      "X_mm": -49.1,
+      "Y_mm": 0
+    },
+    {
+      "BoltID": "B_INT_2",
+      "Zone": "Interior",
+      "X_mm": -24.55,
+      "Y_mm": 0
+    },
+    {
+      "BoltID": "B_INT_3",
+      "Zone": "Interior",
+      "X_mm": 0,
+      "Y_mm": 0
+    },
+    {
+      "BoltID": "B_INT_4",
+      "Zone": "Interior",
+      "X_mm": 24.55,
+      "Y_mm": 0
+    },
+    {
+      "BoltID": "B_INT_5",
+      "Zone": "Interior",
+      "X_mm": 49.1,
+      "Y_mm": 0
+    },
+    {
+      "BoltID": "B_END_1",
+      "Zone": "PerimeterEnd",
+      "X_mm": -77,
+      "Y_mm": -12.275
+    },
+    {
+      "BoltID": "B_END_2",
+      "Zone": "PerimeterEnd",
+      "X_mm": -77,
+      "Y_mm": 12.275
+    },
+    {
+      "BoltID": "B_END_3",
+      "Zone": "PerimeterEnd",
+      "X_mm": 77,
+      "Y_mm": -12.275
+    },
+    {
+      "BoltID": "B_END_4",
+      "Zone": "PerimeterEnd",
+      "X_mm": 77,
+      "Y_mm": 12.275
+    }
+  ]
+}

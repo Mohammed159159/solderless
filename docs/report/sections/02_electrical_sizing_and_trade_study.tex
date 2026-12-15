@@ -1,0 +1,202 @@
+\chapter{Electrical Sizing, Cell Trade Study, and Current-Sharing Analysis}\label{ch:electrical}
+
+Building on the frozen Stage-1 mobile-base load budget in Chapter~\ref{ch:requirements} (\texttt{src/loadMissionSpecs.m}, \texttt{pdf1\_consistent} baseline), this chapter develops the Stage-2 electrical sizing equations, benchmarks five candidate cylindrical Li-ion cells, analyzes contact-resistance sensitivity and Bernardi Joule heat dissipation, and quantifies parallel branch current sharing under solderless joint degradation. All numerical evaluations are executed reproducibly in \texttt{src/getCellDatabase.m} and \texttt{src/sizePackElectrical.m} and verified by the unit test suite \texttt{tests/tSolderlessPackDesign.m}.
+
+\section{Unified $(S, P)$ Sizing Equations and Single-Cell Reduction}\label{sec:elec_eqs}
+
+Following the unified series-parallel equivalent-circuit methodology of \citet{plett2015,plett_notes} and \citet{andrea2020}, a battery pack of $S$ series stages and $P$ parallel cells per stage is constrained simultaneously by safety-extra-low-voltage (SELV / ES1) ceilings, motor-bus brownout floors, usable energy under end-of-life derating, and continuous/burst current limits.
+
+\subsection{Series Count and Worst-Case Bus Current}
+
+Constant-power motor drives draw maximum battery current when the pack reaches its lower voltage bound $V_{\min} = 36.0\text{ V}$ during peak acceleration on a $+5^\circ$ grade:
+\begin{equation}\label{eq:imax_bus}
+I_{\max} = \frac{P_{\text{peak,total}}}{\eta_{\text{wiring}} \, V_{\min}} = \frac{593.79\text{ W}}{0.95 \times 36.0\text{ V}} = 17.36\text{ A},
+\end{equation}
+where $\eta_{\text{wiring}} = 0.95$ accounts for harness and distribution efficiency. The series cell count $S$ must satisfy both the IEC~62368-1 ES1 ceiling ($60.0\text{ V DC}$) at full charge and the brownout/motor voltage floors at end of discharge (EoD):
+\begin{equation}\label{eq:series_bounds}
+S \, V_{\text{cell,max}} \le V_{\max} = 50.4\text{ V} < 60.0\text{ V}, \qquad
+S \, V_{\text{cell,EoD}} - \Delta V_{\text{sag}} \ge \max\!\left(V_{\min},\, V_{\text{motor,needed}}\right),
+\end{equation}
+where $V_{\text{motor,needed}} = 22.51\text{ V}$ from Chapter~\ref{ch:requirements}. Setting $S = 12$ yields a maximum charge voltage of $12 \times 4.20\text{ V} = 50.4\text{ V}$, a datasheet nominal pack voltage of $V_{\text{pack,nom}} = 12 \times 3.60\text{ V} = 43.2\text{ V}$, and an unloaded $20\%$ state-of-charge (SoC) OCV floor of $V_{\text{EoD,OCV}} = 12 \times 3.25\text{ V} = 39.00\text{ V}$ (while $12 \times 2.50\text{ V} = 30.0\text{ V} \le V_{\min}$ remains within the cell discharge cut-off window). Note that while the Stage-1 mission sheet computed $Ah_{\text{req}} = 8.40\text{ Ah}$ against a generic $44.4\text{ V}$ ($3.7\text{ V/cell}$) nominal assumption, \texttt{src/sizePackElectrical.m} preserves the exact mission energy demand $E_{\text{req}} = 373.04\text{ Wh}$ and divides by each candidate cell's true datasheet nominal voltage $S V_{\text{cell,nom}} = 43.2\text{ V}$, yielding a rigorous cell-level capacity target of $Ah_{\text{req,cell}} = 373.04 / 43.2 = 8.635\text{ Ah}$.
+
+\subsection{Dual Energy and Current Parallel Sizing}
+
+The parallel count $P$ is governed by the maximum of the energy-based requirement and the temperature-derated current-capability requirement:
+\begin{equation}\label{eq:p_sizing}
+P_{\text{energy}} = \left\lceil \frac{E_{\text{draw}}}{\text{DoD}\cdot k_{\text{eol}}\cdot k_{\text{temp}}\cdot k_{\text{rate}}\cdot S\, V_{\text{cell,nom}}\, C_{\text{cell}}} \right\rceil,
+\qquad
+P_{\text{current}} = \max\!\left(\left\lceil \frac{I_{\text{cont,bus}}}{I_{\text{cell,cont}}\, k_{\text{temp}}} \right\rceil,\, \left\lceil \frac{I_{\max}}{I_{\text{cell,cont}}\, k_{\text{temp}}} \right\rceil\right),
+\end{equation}
+\begin{equation}\label{eq:p_max}
+P = \max\!\left(P_{\text{energy}},\, P_{\text{current}}\right),
+\end{equation}
+where $E_{\text{draw}} = 204.13\text{ Wh}$, the cumulative Stage-1 derating factor is $k_{\text{total}} = \text{DoD}\cdot k_{\text{eol}}\cdot k_{\text{temp}}\cdot k_{\text{rate}} = 0.80 \times 0.80 \times 0.90 \times 0.95 = 0.5472$, $I_{\text{cont,bus}} = P_{\text{cont,total}}/(\eta_{\text{wiring}} S V_{\text{cell,nom}}) = 220.73/(0.95\times 43.2) = 5.38\text{ A}$, and $k_{\text{temp}} = 0.90$ derates continuous cell current rating $I_{\text{cell,cont}}$. For the Molicel INR21700-P45B ($C_{\text{cell}} = 4.50\text{ Ah}$, $I_{\text{cell,cont}} = 45.0\text{ A}$), Equations~\eqref{eq:p_sizing}--\eqref{eq:p_max} give
+\begin{equation}\label{eq:p_p45b}
+P_{\text{energy}} = \left\lceil \frac{8.635\text{ Ah}}{4.50\text{ Ah}} \right\rceil = 2,
+\qquad
+P_{\text{current}} = \left\lceil \frac{17.36\text{ A}}{45.0\text{ A}\times 0.90} \right\rceil = 1
+\quad\Longrightarrow\quad
+P = \max(2, 1) = 2 \;\; (\text{12S2P}).
+\end{equation}
+With $P = 2$, the pack provides $Ah_{\text{pack}} = 9.00\text{ Ah}$ and $E_{\text{pack}} = 388.8\text{ Wh}$, achieving a mixed-mission runtime of
+\begin{equation}\label{eq:runtime}
+t_{\text{run}} = \frac{E_{\text{pack}}\, k_{\text{total}}\, \eta_{\text{wiring}}}{P_{\text{avg,total}}} = \frac{388.8\text{ Wh} \times 0.5472 \times 0.95}{96.96\text{ W}} = 2.08\text{ h} \ge 2.00\text{ h}.
+\end{equation}
+
+\subsection{Lumped Pack Resistance, Voltage Sag, and $S=1, P=1$ Sanity Collapse}
+
+Using the lumped $R_{\text{int}}$ equivalent-circuit model \citep{plett_notes}, each parallel stage contains $P$ identical branches of internal cell DC resistance $R_{\text{cell,DCIR}}$ in series with two solderless terminal contact resistances ($2R_{\text{contact}}$). Across $S$ series stages plus external series interconnects ($R_{\text{bus,series}}$) and protection electronics ($R_{\text{bms+fuse}}$), the total pack impedance and peak brownout voltage sag are
+\begin{equation}\label{eq:rpack}
+R_{\text{pack}} = \frac{S}{P}\left(R_{\text{cell,DCIR}} + 2 R_{\text{contact}}\right) + R_{\text{bus,series}} + R_{\text{bms+fuse}},
+\qquad
+\Delta V_{\text{sag}} = I_{\max} R_{\text{pack}},
+\qquad
+V_{\text{EoD,sag}} = S V_{\text{cell,EoD}} - \Delta V_{\text{sag}}.
+\end{equation}
+For the \texttt{12S2P} Molicel P45B configuration using conservative Stage-2 budgets ($R_{\text{cell,DCIR}} = 15.0\text{ m}\Omega$, $R_{\text{contact}} = 2.0\text{ m}\Omega$ per terminal, $R_{\text{bus,series}} = 8.0\text{ m}\Omega$ budget, and $R_{\text{bms+fuse}} = 10.0\text{ m}\Omega$):
+\begin{equation}\label{eq:rpack_p45b}
+R_{\text{pack}} = \frac{12}{2}\bigl(15.0 + 2\times 2.0\bigr) + 8.0 + 10.0 = 132.0\text{ m}\Omega,
+\qquad
+\Delta V_{\text{sag}} = 17.36\text{ A} \times 0.132\ \Omega = 2.29\text{ V},
+\end{equation}
+giving $V_{\text{EoD,sag}} = 39.00 - 2.29 = 36.71\text{ V} > 36.0\text{ V}$ (a $+0.71\text{ V}$ analytical safety margin above brownout, and $+14.20\text{ V}$ above $V_{\text{motor,needed}}$).
+
+As an analytical consistency check and unit test (\texttt{testSingleCellOhmsAndJoulesReduction} in \texttt{tests/tSolderlessPackDesign.m}), setting $S = 1$ and $P = 1$ in Equations~\eqref{eq:rpack} and the Bernardi heating law collapses identically to the single-loop Ohm's and Joule's laws:
+\begin{equation}\label{eq:s1p1_collapse}
+\left. R_{\text{pack}} \right|_{S=1,P=1} = R_{\text{cell,DCIR}} + 2 R_{\text{contact}} + R_{\text{bus,series}} + R_{\text{bms+fuse}} \equiv R_{\text{eq}},
+\qquad
+\left. \Delta V_{\text{sag}} \right|_{1,1} = I_{\max} R_{\text{eq}},
+\qquad
+\left. \dot{Q}_{\text{total}} \right|_{1,1} = I_{\text{rms,worst}}^2 R_{\text{eq}},
+\end{equation}
+with $I_{\text{degraded}}|_{P=1} = I_{\max}$ verified to machine precision ($10^{-12}$ tolerance) inside \texttt{tests/tSolderlessPackDesign.m}.
+
+\section{Verified Five-Cell Datasheet Database}\label{sec:cell_db}
+
+Five commercial cylindrical Li-ion cells spanning both 21700 and 18650 form factors were curated from verified manufacturer datasheets \citep{molicel_p45b,molicel_p42a,samsung_30q,molicel_p28a,panasonic_pf} and codified in \texttt{src/getCellDatabase.m}. Table~\ref{tab:cell_db} summarizes the datasheet parameters and the conservative upper-bound DCIR and geometric envelope values adopted in MATLAB for worst-case sag and slip-fit pocket sizing. Specifically, while typical fresh-cell 1\,kHz ACIR values are lower ($\sim 7\text{ m}\Omega$ for P45B, $\sim 10\text{ m}\Omega$ for P42A, $\sim 13\text{--}14\text{ m}\Omega$ for 30Q), Stage-2 sizing enforces conservative pulse DCIR figures ($15\text{ m}\Omega$ for P45B, $16\text{ m}\Omega$ for P42A, $26\text{ m}\Omega$ for 30Q, $20\text{ m}\Omega$ for P28A, and $35\text{ m}\Omega$ for NCR18650PF) alongside maximum wrapped cell diameters $D_{\max}$ and lengths $L_{\max}$. All five cells share $V_{\text{nom}} = 3.60\text{ V}$, $V_{\max} = 4.20\text{ V}$, $V_{\text{cut}} = 2.50\text{ V}$, $V_{\text{EoD,OCV}} = 3.25\text{ V}$ at $20\%$ SoC, and $T_{\max} = 60.0\,^\circ\text{C}$ discharge ceiling.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified five-cell cylindrical Li-ion database encoded in \texttt{src/getCellDatabase.m} from manufacturer datasheets \citep{molicel_p45b,molicel_p42a,samsung_30q,molicel_p28a,panasonic_pf}.}
+\label{tab:cell_db}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Cell Model & Form & $C_{\text{cell}}$ & $I_{\text{cont,max}}$ & $\text{DCIR}_{\text{design}}$ (ACIR typ.) & $D_{\max} \times L_{\max}$ & Mass \\
+ & Factor & (Ah) & (A) & (m$\Omega$) & (mm $\times$ mm) & (g) \\
+\midrule
+\textbf{Molicel INR21700-P45B} \citep{molicel_p45b} & 21700 & 4.50 & 45.0 & 15.0 ($\sim$7) & $21.55 \times 70.15$ & 70.0 \\
+Molicel INR21700-P42A \citep{molicel_p42a} & 21700 & 4.20 & 45.0 & 16.0 ($\sim$10) & $21.55 \times 70.15$ & 68.0 \\
+Samsung INR18650-30Q \citep{samsung_30q} & 18650 & 3.00 & 15.0 & 26.0 ($\le$26) & $18.50 \times 65.00$ & 48.0 \\
+Molicel INR18650-P28A \citep{molicel_p28a} & 18650 & 2.80 & 35.0 & 20.0 ($\le$20) & $18.60 \times 65.20$ & 46.0 \\
+Panasonic NCR18650PF \citep{panasonic_pf} & 18650 & 2.90 & 10.0 & 35.0 ($<$35) & $18.50 \times 65.30$ & 48.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Stage-2 Five-Cell Trade Study Results}\label{sec:trade_study}
+
+Evaluating all five candidate cells through Equations~\eqref{eq:imax_bus}--\eqref{eq:rpack} in \texttt{src/sizePackElectrical.m} at the nominal solderless contact budget ($R_{\text{contact}} = 2.0\text{ m}\Omega$, $R_{\text{bus,series}} = 8.0\text{ m}\Omega$, $R_{\text{bms+fuse}} = 10.0\text{ m}\Omega$) yields the Stage-2 trade matrix presented in Table~\ref{tab:elec_trade} and plotted in Figure~\ref{fig:cell_trade}.
+
+\begin{table}[htbp]
+\centering
+\caption{Stage-2 12S electrical trade study results (\texttt{src/sizePackElectrical.m}, $R_{\text{contact}} = 2.0\text{ m}\Omega$).}
+\label{tab:elec_trade}
+\small
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Cell & Config & Cells & $E_{\text{pack}}$ & $t_{\text{run}}$ & $R_{\text{pack}}$ & $\Delta V_{\text{sag}}$ & $V_{\text{EoD,sag}}$ & $\dot{Q}_{\text{cell}}$ & Mass & Status \\
+ & ($S\text{S}P\text{P}$) &  & (Wh) & (h) & (m$\Omega$) & (V) & (V) & (W) & (kg) & \\
+\midrule
+\textbf{Molicel P45B} & \textbf{12S2P} & \textbf{24} & \textbf{388.8} & \textbf{2.08} & \textbf{132.0} & \textbf{2.29} & \textbf{36.71} & \textbf{0.152} & \textbf{1.680} & \textbf{PASS} \\
+Molicel P42A & 12S3P & 36 & 544.3 & 2.92 & 98.0 & 1.70 & 37.30 & 0.071 & 2.448 & PASS \\
+Samsung 30Q & 12S3P & 36 & 388.8 & 2.08 & 138.0 & 2.40 & 36.60 & 0.107 & 1.728 & PASS \\
+Molicel P28A & 12S4P & 48 & 483.8 & 2.59 & 90.0 & 1.56 & 37.44 & 0.048 & 2.208 & PASS \\
+Panasonic PF & 12S3P & 36 & 375.8 & 2.02 & 174.0 & 3.02 & \textbf{35.98} & 0.139 & 1.728 & \textbf{FAIL} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_cell_trade_study.png}
+\caption{Stage-2 five-cell trade study generated by \texttt{src/plotDesignDashboard.m}: (left) total bare cell mass and required $(S,P)$ cell count across 21700 and 18650 candidates; (right) lumped pack resistance $R_{\text{pack}}$ versus loaded end-of-discharge voltage $V_{\text{EoD,sag}}$ against the $36.0\text{ V}$ brownout floor.}
+\label{fig:cell_trade}
+\end{figure}
+
+Key engineering findings from Table~\ref{tab:elec_trade} and Figure~\ref{fig:cell_trade} determine the architecture selection:
+\begin{enumerate}
+\item \textbf{Rejection of Panasonic NCR18650PF:} Despite meeting energy capacity in \texttt{12S3P} ($375.8\text{ Wh}$, $2.02\text{ h}$), its high internal impedance ($35.0\text{ m}\Omega$) drives $R_{\text{pack}} = 174.0\text{ m}\Omega$ and $\Delta V_{\text{sag}} = 3.02\text{ V}$, pulling loaded EoD voltage to $35.98\text{ V} < 36.0\text{ V}$ and failing the brownout requirement.
+\item \textbf{Rejection of Oversized P42A and P28A Packs:} Because $4.20\text{ Ah}$ and $2.80\text{ Ah}$ fall just shy of the two-parallel and three-parallel energy thresholds ($8.635 / 4.20 = 2.06 \to P = 3$; $8.635 / 2.80 = 3.08 \to P = 4$), Molicel P42A (\texttt{12S3P}) and P28A (\texttt{12S4P}) incur heavy cell-mass penalties of $2.448\text{ kg}$ ($+45.7\%$) and $2.208\text{ kg}$ ($+31.4\%$), respectively.
+\item \textbf{Selection of \texttt{12S2P} Molicel INR21700-P45B over \texttt{12S3P} Samsung 30Q:} Both configurations deliver identical rated energy ($388.8\text{ Wh}$) and runtime ($2.08\text{ h}$), with peak and continuous C-rates of $1.93\text{ C}$ and $0.60\text{ C}$, respectively. However, \texttt{12S2P} Molicel P45B requires only $24$ cells and \textbf{$48$ mechanical terminal joints}, reducing solderless joint count by \textbf{$33.3\%$} compared to \texttt{12S3P} Samsung 30Q ($36$ cells, $72$ joints), saving $48\text{ g}$ in bare cell mass ($1.680\text{ kg}$ vs.\ $1.728\text{ kg}$) and $280\text{ g}$ at the full pack level (Section~\ref{sec:mass_budget}). Furthermore, P45B provides $45.0\text{ A}$ continuous cell capability---more than $5.1\times$ above its $8.68\text{ A}$ peak branch current---whereas 30Q ($15.0\text{ A}$ continuous) operates at a significantly tighter current margin.
+\end{enumerate}
+
+\section{Bernardi Joule Heating and Contact-Resistance Sensitivity}\label{sec:joule_heat}
+
+From the general battery energy balance of \citet{bernardi1985} and \citet{rao1997}, neglecting the minor reversible entropic term ($I T \partial U / \partial T$) over cyclic trapezoidal duty at moderate C-rates, the time-averaged irreversible heat generation rate scales quadratically with the RMS battery current rather than the arithmetic mean current. Using the exact continuous uphill RMS current $I_{\text{rms,worst}} = 5.66\text{ A}$ ($5.659\text{ A}$) derived in Chapter~\ref{ch:requirements}, total pack Joule dissipation is
+\begin{equation}\label{eq:q_total}
+\dot{Q}_{\text{total,worst}} = I_{\text{rms,worst}}^2 R_{\text{pack}} = (5.659\text{ A})^2 \times 0.132\ \Omega = 4.23\text{ W}.
+\end{equation}
+Partitioning this dissipation to a single \texttt{12S2P} Molicel P45B cell and its two solderless joints yields
+\begin{equation}\label{eq:q_cell_joint}
+\dot{Q}_{\text{cell}} = \left(\frac{I_{\text{rms,worst}}}{P}\right)^2 \left(R_{\text{cell,DCIR}} + 2 R_{\text{contact}}\right) = (2.829\text{ A})^2 \times 0.019\ \Omega = 0.152\text{ W/cell},
+\end{equation}
+with single-joint Joule dissipation of $P_{\text{joint,cont}} = (2.829)^2 (0.002) = 0.016\text{ W}$ continuously and $P_{\text{joint,peak}} = (8.68)^2 (0.002) = 0.151\text{ W}$ during the $2\text{ s}$ peak acceleration pulse. At $0.152\text{ W/cell}$, thermal loading lies more than $3\times$ below the $0.5\text{--}1.0\text{ W/cell}$ passive air-cooling threshold.
+
+To quantify sensitivity to bolt clamping quality, \texttt{src/sizePackElectrical.m} sweeps $R_{\text{contact}}$ across $0.3\text{--}5.0\text{ m}\Omega$ (Figure~\ref{fig:imbalance}, left):
+\begin{itemize}
+\item At well-clamped flat copper/nickel contact ($R_{\text{contact}} = 0.3\text{ m}\Omega$), \texttt{12S2P} P45B pack resistance drops to $111.6\text{ m}\Omega$, elevating $V_{\text{EoD,sag}}$ to $37.06\text{ V}$ while reducing $\dot{Q}_{\text{total,worst}}$ to $3.57\text{ W}$, $\dot{Q}_{\text{cell}}$ to $0.125\text{ W}$, and $P_{\text{joint,peak}}$ to $0.023\text{ W}$.
+\item Even if every joint across the entire pack simultaneously degrades to $R_{\text{contact}} = 5.0\text{ m}\Omega$, \texttt{12S2P} P45B remains above the brownout floor ($R_{\text{pack}} = 168.0\text{ m}\Omega$, $V_{\text{EoD,sag}} = 36.08\text{ V} > 36.0\text{ V}$), though $\dot{Q}_{\text{total,worst}}$ climbs to $5.38\text{ W}$ ($\dot{Q}_{\text{cell}} = 0.200\text{ W}$, $P_{\text{joint,peak}} = 0.377\text{ W}$).
+\item Because $R_{\text{pack}}$ scales with $S/P$ ($6$ for \texttt{12S2P} vs.\ $4$ for \texttt{12S3P}), the \texttt{12S2P} P45B pack exhibits steeper sensitivity to uniform contact resistance ($12\text{ m}\Omega/\text{m}\Omega$ vs.\ $8\text{ m}\Omega/\text{m}\Omega$ in \texttt{12S3P} 30Q), crossing below 30Q in voltage headroom above $R_{\text{contact}} \approx 3.5\text{ m}\Omega$. This motivates the $R_{\text{contact}} \le 2.0\text{ m}\Omega$ design ceiling and Belleville preload retention analyzed in Chapter~\ref{ch:mechanical}.
+\end{itemize}
+
+\section{Kirchhoff Parallel Branch Current-Sharing Imbalance}\label{sec:kirchhoff}
+
+As established experimentally and analytically by \citet{gogoana2014}, \citet{bruen2016}, \citet{song2020}, \citet{jocher2021}, \citet{chang2022}, and \citet{lone2025}, resistance asymmetry in parallel-connected Li-ion stages diverts current away from a degraded interconnect toward healthy parallel neighbors, accelerating localized capacity fade and risking asymmetric aging knees \citep{attia2022}. Applying Kirchhoff's Current Law (KCL) and Kirchhoff's Voltage Law (KVL) across a parallel stage of $P$ cells sharing a common terminal potential difference $\Delta V_{\text{stage}}$:
+\begin{equation}\label{eq:kirchhoff_kcl}
+R_{\text{healthy}} = R_{\text{cell,DCIR}} + 2 R_{\text{contact}}, \qquad
+R_{\text{deg}} = R_{\text{cell,DCIR}} + R_{\text{contact}} + R_{\text{contact,fault}},
+\end{equation}
+\begin{equation}\label{eq:kirchhoff_cond}
+G_{\text{eq}} = \frac{P - 1}{R_{\text{healthy}}} + \frac{1}{R_{\text{deg}}}, \qquad
+I_{\text{healthy}} = \frac{I_{\text{pack}}}{G_{\text{eq}}\, R_{\text{healthy}}}, \qquad
+I_{\text{deg}} = \frac{I_{\text{pack}}}{G_{\text{eq}}\, R_{\text{deg}}},
+\end{equation}
+where $R_{\text{contact}} = 2.0\text{ m}\Omega$ is the nominal healthy contact resistance and $R_{\text{contact,fault}} \in \{2.0, 5.0, 10.0, 20.0\}\text{ m}\Omega$ represents progressive loosening of a single terminal joint. Conservation requires $(P - 1)I_{\text{healthy}} + I_{\text{deg}} = I_{\text{pack}}$ identically, verified to $< 10^{-10}\text{ A}$ residual in \texttt{solveKirchhoffImbalance} within \texttt{src/sizePackElectrical.m} and \texttt{tests/tSolderlessPackDesign.m}. The healthy-branch overload ratio is $\eta_{\text{ov}} = I_{\text{healthy,peak}} / (I_{\max}/P)$, and localized peak Joule heat at the degraded joint is $P_{\text{fault,peak}} = I_{\text{deg,peak}}^2 R_{\text{contact,fault}}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Kirchhoff parallel branch current-sharing imbalance under single-joint degradation (\texttt{src/sizePackElectrical.m}, $I_{\max} = 17.36\text{ A}$, $I_{\text{rms,worst}} = 5.66\text{ A}$).}
+\label{tab:kirchhoff_imbalance}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Architecture & $R_{\text{contact,fault}}$ & $I_{\text{healthy,peak}}$ & $I_{\text{deg,peak}}$ & Healthy Overload & $P_{\text{fault,rms}}$ & $P_{\text{fault,peak}}$ \\
+ & (m$\Omega$) & (A) & (A) & Ratio ($\eta_{\text{ov}}$) & (W) & (W) \\
+\midrule
+\textbf{12S2P P45B} ($P=2$) & 2.0 (Nominal) & 8.68 & 8.68 & $1.00\times$ & 0.016 & 0.151 \\
+ & 5.0 & 9.32 & 8.05 & $1.07\times$ & 0.034 & 0.324 \\
+ & 10.0 & 10.19 & 7.17 & $1.17\times$ & 0.055 & 0.514 \\
+ & 20.0 & 11.47 & 5.89 & $1.32\times$ & 0.074 & 0.694 \\
+\midrule
+12S3P 30Q ($P=3$) & 2.0 (Nominal) & 5.79 & 5.79 & $1.00\times$ & 0.007 & 0.067 \\
+ & 5.0 & 5.97 & 5.43 & $1.03\times$ & 0.016 & 0.147 \\
+ & 10.0 & 6.22 & 4.91 & $1.08\times$ & 0.026 & 0.241 \\
+ & 20.0 & 6.61 & 4.13 & $1.14\times$ & 0.036 & 0.342 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig2_contact_and_imbalance.png}
+\caption{Contact-resistance sensitivity and Kirchhoff parallel imbalance generated by \texttt{src/plotDesignDashboard.m}: (left) sweep of uniform $R_{\text{contact}} \in [0.3, 5.0]\text{ m}\Omega$ for \texttt{12S2P} P45B versus \texttt{12S3P} 30Q; (right) peak current redistribution and fault-joint dissipation in \texttt{12S2P} P45B as one joint degrades from $2\text{ m}\Omega$ to $20\text{ m}\Omega$.}
+\label{fig:imbalance}
+\end{figure}
+
+Table~\ref{tab:kirchhoff_imbalance} and Figure~\ref{fig:imbalance} (right) expose a crucial architectural trade-off:
+\begin{itemize}
+\item In \texttt{12S2P} Molicel P45B ($P=2$, nominal $R_{\text{healthy}} = 19.0\text{ m}\Omega$), if one joint loosens tenfold to $20.0\text{ m}\Omega$ ($R_{\text{deg}} = 37.0\text{ m}\Omega$), the single healthy neighbor absorbs $11.47\text{ A}$ ($1.32\times$ overload), while the degraded joint dissipates $0.694\text{ W}$ peak ($0.074\text{ W}$ RMS). Even at $11.47\text{ A}$, the P45B stays at only $25.5\%$ of its $45.0\text{ A}$ continuous rating---preventing immediate overcurrent failure---yet cyclic asymmetric aging \citep{gogoana2014} remains undesirable.
+\item In \texttt{12S3P} Samsung 30Q ($P=3$), two healthy neighbors share the diverted current and cell DCIR is higher ($26.0\text{ m}\Omega$), buffering the healthy-branch overload ratio to $1.14\times$ ($6.61\text{ A}$ peak) and fault-joint peak heating to $0.342\text{ W}$.
+\end{itemize}
+Consequently, while \texttt{12S2P} P45B wins decisively on mass, joint count, and current headroom, it demands engineered preload retention via Belleville disc springs and 4-wire Kelvin verification during Stage-4 assembly (Chapter~\ref{ch:validation}) so that joint resistance stays tightly grouped below $1.5\text{ m}\Omega$.
