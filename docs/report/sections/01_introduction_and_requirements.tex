@@ -1,4 +1,4 @@
-\chapter{Introduction and Design Methodology}\label{ch:intro}
+\chapter[Introduction and Methodology]{Introduction and Design Methodology}\label{ch:intro}
 
 \section{Executive Motivation and Baseline Architecture}
 
@@ -6,13 +6,15 @@ Serviceability, rapid cell replacement, and freedom from thermal or mechanical d
 
 This report presents the end-to-end electro-mechanical, thermal, dynamic simulation, and computer-aided design (CAD) realization of a modular, bolted-compression solderless lithium-ion battery pack for a $60\,\text{kg}$ two-wheel differential-drive mobile robot base. Driven strictly from the verified mobile-base actuator and mission specifications in \texttt{src/loadMissionSpecs.m}, the baseline architecture adopts a \textbf{12S2P Molicel INR21700-P45B} configuration \citep{molicel_p45b} partitioned into \textbf{two modular 6S2P bolted-compression bricks} connected in series via a $10\,\text{AWG}$ silicone jumper and an anti-spark XT90-S disconnect.
 
-Each 6S2P brick maintains an open-circuit ceiling of $25.2\,\text{V}$—well inside the $60\,\text{V}$ DC Extra-Low Voltage (ELV) / ES1 touch-safe boundary during bench assembly \citep{iec62368}—while the assembled 12S2P pack delivers $388.8\,\text{Wh}$ rated energy ($43.2\,\text{V}$ cell-datasheet nominal, $50.4\,\text{V}$ charge ceiling, $36.0\,\text{V}$ brownout floor) and achieves $2.08\,\text{h}$ mixed-mission autonomy against the $2.00\,\text{h}$ target. In MATLAB mass-budget accounting (\texttt{src/designSolderlessMechanics.m}), the complete 12S2P pack weighs $2.732\,\text{kg}$ ($4.55\%$ of the $60\,\text{kg}$ robot base, $142.3\,\text{Wh/kg}$); in the full SolidWorks 3D assembly (\texttt{BatteryPack\_12S2P.SLDASM}, Chapter~\ref{ch:cad}), including the $0.513\,\text{kg}$ structural aluminum mounting tray and harness hardware, the total assembly mass is $3.144\,\text{kg}$ with zero geometric interferences. Table~\ref{tab:intro_exec_summary} summarizes the headline system metrics and design verification margins.
+Each 6S2P brick maintains an open-circuit ceiling of $25.2\,\text{V}$—well inside the $60\,\text{V}$ DC Extra-Low Voltage (ELV) / ES1 touch-safe boundary during bench assembly \citep{iec62368}—while the assembled 12S2P pack delivers $388.8\,\text{Wh}$ rated energy ($43.2\,\text{V}$ cell-datasheet nominal, $50.4\,\text{V}$ charge ceiling, $36.0\,\text{V}$ brownout floor) and achieves $2.08\,\text{h}$ mixed-mission autonomy against the $2.00\,\text{h}$ target. In MATLAB mass-budget accounting (\code{src/designSolderlessMechanics.m}), the complete 12S2P pack weighs $2.732\,\text{kg}$ ($4.55\%$ of the $60\,\text{kg}$ robot base, $142.3\,\text{Wh/kg}$); in the full SolidWorks 3D assembly (\code{BatteryPack_12S2P.SLDASM}, Chapter~\ref{ch:cad}), including the $0.513\,\text{kg}$ structural aluminum mounting tray and harness hardware, the total assembly mass is $3.144\,\text{kg}$ with zero geometric interferences. Table~\ref{tab:intro_exec_summary} summarizes the headline system metrics and design verification margins.
 
 \begin{table}[htbp]
   \centering
   \caption{Executive Summary of the Baseline 12S2P Solderless Pack Architecture}
   \label{tab:intro_exec_summary}
-  \begin{tabular}{@{}lll@{}}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}p{4.8cm}LL@{}}
     \toprule
     \textbf{Design Metric} & \textbf{12S2P Molicel INR21700-P45B} & \textbf{Requirement / Limit} \\
     \midrule
@@ -29,7 +31,7 @@ Each 6S2P brick maintains an open-circuit ceiling of $25.2\,\text{V}$—well ins
     MATLAB pack / CAD assembly mass & $2.732\,\text{kg}$ ($4.55\%$) / $3.144\,\text{kg}$ w/ $0.513\,\text{kg}$ tray & Compact mobile payload \\
     Clamping hardware per brick & $9\times$ M4 tie-rods + $4\times$ DIN~2093 discs/bolt & $SF_{\text{creep}} \ge 3$, travel $\ge 0.6\,\text{mm}$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabularx}
 \end{table}
 
 \section{Resolving Analytical-Note Inconsistencies}
@@ -49,28 +51,30 @@ Early exploratory design notes accumulated during initial scoping suffered from 
 To eliminate ambiguity and guarantee bidirectional traceability between vehicle dynamics, MATLAB calculations, Simscape verification, and SolidWorks CAD, the project follows the Battery Systems Engineering V-Model \citep{plett2015,andrea2020} structured into a deterministic four-stage roadmap:
 
 \begin{itemize}
-  \item \textbf{Stage 1 --- Mission Load Budget Freeze (Chapter~\ref{ch:requirements}, \texttt{src/loadMissionSpecs.m}):} Extract verified mobile-base mechanical, kinematic, motor, driver, and auxiliary parameters from the attached MATLAB Live Script specifications, reconcile historical torque records, and derive peak brownout current ($I_{\max} = 17.36\,\text{A}$), sustained current ($I_{\text{cont}} = 5.23\,\text{A}$), true trapezoidal RMS current ($I_{\text{rms,worst}} = 5.66\,\text{A}$), derated capacity demand ($Ah_{\text{req}} = 8.40\,\text{Ah}$), and minimum motor bus voltage ($V_{\text{needed}} = 22.51\,\text{V}$).
+  \item \textbf{Stage 1 --- Mission Load Budget Freeze (Chapter~\ref{ch:requirements}, \code{src/loadMissionSpecs.m}):} Extract verified mobile-base mechanical, kinematic, motor, driver, and auxiliary parameters from the attached MATLAB Live Script specifications, reconcile historical torque records, and derive peak brownout current ($I_{\max} = 17.36\,\text{A}$), sustained current ($I_{\text{cont}} = 5.23\,\text{A}$), true trapezoidal RMS current ($I_{\text{rms,worst}} = 5.66\,\text{A}$), derated capacity demand ($Ah_{\text{req}} = 8.40\,\text{Ah}$), and minimum motor bus voltage ($V_{\text{needed}} = 22.51\,\text{V}$).
 
-  \item \textbf{Stage 2 --- Electrical Sizing, Cell Trade Study, and Current Sharing (Chapter~\ref{ch:electrical}, \texttt{src/getCellDatabase.m}, \texttt{src/sizePackElectrical.m}):} Evaluate five verified cylindrical cells across unified $(S, P)$ sizing, end-of-discharge voltage sag, Bernardi irreversible Joule heating \citep{bernardi1985,rao1997}, contact-resistance sensitivity ($0.3\text{--}5.0\,\text{m}\Omega$), and Kirchhoff parallel branch current redistribution under single-joint degradation \citep{gogoana2014,bruen2016,chang2022,lone2025}.
+  \item \textbf{Stage 2 --- Electrical Sizing, Cell Trade Study, and Current Sharing (Chapter~\ref{ch:electrical}, \code{src/getCellDatabase.m}, \code{src/sizePackElectrical.m}):} Evaluate five verified cylindrical cells across unified $(S, P)$ sizing, end-of-discharge voltage sag, Bernardi irreversible Joule heating \citep{bernardi1985,rao1997}, contact-resistance sensitivity ($0.3\text{--}5.0\,\text{m}\Omega$), and Kirchhoff parallel branch current redistribution under single-joint degradation \citep{gogoana2014,bruen2016,chang2022,lone2025}.
 
-  \item \textbf{Stage 3 --- Modular Solderless Electro-Mechanical, Thermal, and Safety Design (Chapter~\ref{ch:mechanical}, \texttt{src/designSolderlessMechanics.m}, \texttt{src/exportCadParameters.m}):} Partition 12S2P into two $25.2\,\text{V}$ 6S2P bolted bricks, optimize inter-cell spacing ($s_{\text{opt}} = 3.00\,\text{mm}$) across mechanical tie-rod fit, IEC~62368-1 creepage/clearance \citep{iec62368}, TRP mitigation \citep{lopez2015,read2024a,read2024b}, and passive cooling \citep{kovacs2025}, size C11000 copper busbars, specify M4 A2-70 tie-rod preload with DIN~2093 Belleville springs \citep{holm1967,bolsinger2017,taheri2011,sandia2008,shigley,din2093}, and export deterministic CAD tables.
+  \item \textbf{Stage 3 --- Modular Solderless Electro-Mechanical, Thermal, and Safety Design (Chapter~\ref{ch:mechanical}, \code{src/designSolderlessMechanics.m}, \code{src/exportCadParameters.m}):} Partition 12S2P into two $25.2\,\text{V}$ 6S2P bolted bricks, optimize inter-cell spacing ($s_{\text{opt}} = 3.00\,\text{mm}$) across mechanical tie-rod fit, IEC~62368-1 creepage/clearance \citep{iec62368}, TRP mitigation \citep{lopez2015,read2024a,read2024b}, and passive cooling \citep{kovacs2025}, size C11000 copper busbars, specify M4 A2-70 tie-rod preload with DIN~2093 Belleville springs \citep{holm1967,bolsinger2017,taheri2011,sandia2008,shigley,din2093}, and export deterministic CAD tables.
 
-  \item \textbf{Stage 4 --- Dynamic Simscape Verification, 3D CAD, and Bench Validation (Chapters~\ref{ch:simscape}--\ref{ch:validation}, \texttt{src/buildSimscapePackModel.m}, \texttt{models/solderless\_pack\_sim.slx}):} Close the right-hand verification leg of the V-Model by compiling a physical 3D Simscape Battery model of Molicel INR21700-P45B cells with injected solderless contact/busbar impedances, verifying zero-interference 3D SolidWorks assemblies and engineering drawings, and specifying a 1S2P bench test coupon protocol prior to full-pack fabrication \citep{iec62133,un383}.
+  \item \textbf{Stage 4 --- Dynamic Simscape Verification, 3D CAD, and Bench Validation (Chapters~\ref{ch:simscape}--\ref{ch:validation}, \code{src/buildSimscapePackModel.m}, \code{models/solderless_pack_sim.slx}):} Close the right-hand verification leg of the V-Model by compiling a physical 3D Simscape Battery model of Molicel INR21700-P45B cells with injected solderless contact/busbar impedances, verifying zero-interference 3D SolidWorks assemblies and engineering drawings, and specifying a 1S2P bench test coupon protocol prior to full-pack fabrication \citep{iec62133,un383}.
 \end{itemize}
 
-\chapter{Mobile Base Mission Profile and Load Budget}\label{ch:requirements}
+\chapter[Mission Profile and Load Budget]{Mobile Base Mission Profile and Load Budget}\label{ch:requirements}
 
 \section{Mobile Base Mechanical, Kinematic, and Policy Inputs}
 
-All electrical and thermal battery requirements are derived from the mobile-base actuator sizing and traction/auxiliary energy analyses documented in the attached MATLAB Live Script exports (\texttt{base\_sizing\_analytical\_approach.pdf} and \texttt{battery\_sizing\_analytical\_approach.pdf}) and codified as the single source of truth in \texttt{src/loadMissionSpecs.m}. The platform is a $60\,\text{kg}$ two-wheel differential-drive robot operating over three slope regimes ($\alpha \in \{+5^\circ, 0^\circ, -5^\circ\}$) on a repeated $34\,\text{s}$ symmetric trapezoidal velocity cycle $[\text{ACC}, \text{CRUISE}, \text{DEC}, \text{DWELL}]$ with phase durations $t_{\text{ph}} = [2, 25, 2, 5]\,\text{s}$.
+All electrical and thermal battery requirements are derived from the mobile-base actuator sizing and traction/auxiliary energy analyses documented in the attached MATLAB Live Script exports (\code{base_sizing_analytical_approach.pdf} and \code{battery_sizing_analytical_approach.pdf}) and codified as the single source of truth in \code{src/loadMissionSpecs.m}. The platform is a $60\,\text{kg}$ two-wheel differential-drive robot operating over three slope regimes ($\alpha \in \{+5^\circ, 0^\circ, -5^\circ\}$) on a repeated $34\,\text{s}$ symmetric trapezoidal velocity cycle $[\text{ACC}, \text{CRUISE}, \text{DEC}, \text{DWELL}]$ with phase durations $t_{\text{ph}} = [2, 25, 2, 5]\,\text{s}$.
 
-Table~\ref{tab:req_mech_inputs} lists the complete mechanical and kinematic boundary parameters, while Table~\ref{tab:req_elec_policy} summarizes the motor, driver, auxiliary electronics, and battery policy inputs implemented in \texttt{src/loadMissionSpecs.m}.
+Table~\ref{tab:req_mech_inputs} lists the complete mechanical and kinematic boundary parameters, while Table~\ref{tab:req_elec_policy} summarizes the motor, driver, auxiliary electronics, and battery policy inputs implemented in \code{src/loadMissionSpecs.m}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Mobile Base Mechanical and Kinematic Input Parameters (\texttt{src/loadMissionSpecs.m})}
+  \caption{Mobile Base Mechanical and Kinematic Input Parameters (\code{src/loadMissionSpecs.m})}
   \label{tab:req_mech_inputs}
-  \begin{tabular}{@{}llll@{}}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}p{3.9cm}l>{\raggedright\arraybackslash}p{4.3cm}L@{}}
     \toprule
     \textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Engineering Role} \\
     \midrule
@@ -84,18 +88,20 @@ Table~\ref{tab:req_mech_inputs} lists the complete mechanical and kinematic boun
     Driven wheels & $n_{\text{wheels}}$ & $2$ & Differential-drive traction count \\
     Gearbox ratio / efficiency & $G / \eta_g$ & $20 / 0.85$ & Torque amplification \& loss \\
     Mechanical safety factor & $SF$ & $1.2$ & Applied in wheel torque sizing \\
-    Peak wheel angular speed & $\omega_{\text{wheel,max}}$ & $20.0\,\text{rad/s}$ & $v_{\max}/R$; $\omega_m = G\omega_{\text{wheel,max}} = 400\,\text{rad/s}$ \\
+    Peak wheel angular speed & $\omega_{\text{wheel,max}}$ & $20.0\,\text{rad/s}$ & $v_{\max}/R$; $\omega_m = 400\,\text{rad/s}$ \\
     Terrain slope angles & $\alpha$ & $\{+5^\circ,\, 0^\circ,\, -5^\circ\}$ & Uphill, Flat, Downhill regimes \\
     Trapezoidal cycle phases & $t_{\text{ph}}$ & $[2,\, 25,\, 2,\, 5]\,\text{s}$ & $t_{\text{cycle}} = 34\,\text{s}$ ($\text{ACC}, \text{CRUISE}, \text{DEC}, \text{DWELL}$) \\
     \bottomrule
-  \end{tabular}
+  \end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
   \centering
   \caption{Motor, Driver, Auxiliary Electronics, and Battery Policy Parameters}
   \label{tab:req_elec_policy}
-  \begin{tabular}{@{}llll@{}}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}p{4.2cm}l>{\raggedright\arraybackslash}p{4.0cm}L@{}}
     \toprule
     \textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Notes / Policy Basis} \\
     \midrule
@@ -106,32 +112,35 @@ Table~\ref{tab:req_mech_inputs} lists the complete mechanical and kinematic boun
     Mission time weighting & $\mathbf{w}_{\text{mix}}$ & $[0.20,\, 0.60,\, 0.20]$ & 20\% Uphill, 60\% Flat, 20\% Downhill \\
     Target mission runtime & $t_{\text{runtime}}$ & $2.0\,\text{h}$ & Continuous mixed-duty autonomy \\
     Series cell count & $S$ & $12$ & $V_{\min}=36.0\,\text{V}$, $V_{\max}=50.4\,\text{V}$ \\
-    Stage-1 nominal bus voltage & $V_{\text{nom}}$ & $44.4\,\text{V}$ & $12 \times 3.7\,\text{V}$ PDF policy ($43.2\,\text{V}$ for P45B) \\
+    Stage-1 nominal bus voltage & $V_{\text{nom}}$ & $44.4\,\text{V}$ & $12 \times 3.7\,\text{V}$ policy ($43.2\,\text{V}$ P45B) \\
     Depth of discharge limit & $\text{DoD}$ & $0.80$ & Preserves cycle life \& EoD headroom \\
     EOL / temp / rate factors & $k_{\text{eol}},\,k_{\text{temp}},\,k_{\text{rate}}$ & $0.80,\, 0.90,\, 0.95$ & Combined $k_{\text{total}} = 0.5472$ \\
     Wiring / harness efficiency & $\eta_{\text{wiring}}$ & $0.95$ & Busbar, BMS, fuse, and cable losses \\
     \bottomrule
-  \end{tabular}
+  \end{tabularx}
 \end{table}
 
 \section{Reconciliation of Historical Torque Records}
 
-Inspection of the attached Live Script PDFs and workspace artifacts revealed three distinct wheel-torque records for the $[\text{ACC}, \text{CRUISE}, \text{DEC}, \text{DWELL}]$ cycle. Rather than discarding discrepancies silently, \texttt{src/loadMissionSpecs.m} implements all three profiles explicitly and sets \texttt{pdf1\_consistent} as the default design baseline. Across both PDF profiles, Uphill wheel torques are $\mathbf{T}_{\text{up}} = [8.6750,\, 4.2420,\, -0.1379,\, 3.6212]\,\text{N}\cdot\text{m}$ per wheel and Flat wheel torques are $\mathbf{T}_{\text{flat}} = [5.0562,\, 0.6232,\, -2.7525,\, 0.0000]\,\text{N}\cdot\text{m}$ per wheel; the profiles differ only in the Downhill record (or in acceleration rate for the disk artifact \texttt{actuator\_runs.mat}, which used $a_{\text{acc}} = 0.5\,\text{m/s}^2$). Table~\ref{tab:req_reconciliation} reconciles all three profiles side by side.
+Inspection of the attached Live Script PDFs and workspace artifacts revealed three distinct wheel-torque records for the $[\text{ACC}, \text{CRUISE}, \text{DEC}, \text{DWELL}]$ cycle. Rather than discarding discrepancies silently, \code{src/loadMissionSpecs.m} implements all three profiles explicitly and sets \code{pdf1_consistent} as the default design baseline. Across both PDF profiles, Uphill wheel torques are $\mathbf{T}_{\text{up}} = [8.6750,\, 4.2420,\, -0.1379,\, 3.6212]\,\text{N}\cdot\text{m}$ per wheel and Flat wheel torques are $\mathbf{T}_{\text{flat}} = [5.0562,\, 0.6232,\, -2.7525,\, 0.0000]\,\text{N}\cdot\text{m}$ per wheel; the profiles differ only in the Downhill record (or in acceleration rate for the disk artifact \code{actuator_runs.mat}, which used $a_{\text{acc}} = 0.5\,\text{m/s}^2$). Table~\ref{tab:req_reconciliation} reconciles all three profiles side by side.
 
 \begin{table}[htbp]
   \centering
-  \caption{Reconciliation of Mobile Base Torque Profiles Verified in \texttt{src/loadMissionSpecs.m}}
+  \caption{Reconciliation of Mobile Base Torque Profiles Verified in \code{src/loadMissionSpecs.m}}
   \label{tab:req_reconciliation}
-  \begin{tabular}{@{}lccccccc@{}}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    \textbf{Profile} & $\mathbf{T}_{\text{down}}$ ($\text{N}\cdot\text{m/wheel}$) & $P_{\text{peak}}$ & $P_{\text{cont}}$ & $P_{\text{avg}}$ & $I_{\text{peak}}$ & $Ah_{\text{req}}$ & \textbf{Role} \\
-    & $[\text{ACC},\,\text{CRUISE},\,\text{DEC},\,\text{DWELL}]$ & ($\text{W}$) & ($\text{W}$) & ($\text{W}$) & ($\text{A}$) & ($\text{Ah}$) & \\
+    \textbf{Profile} & $\mathbf{T}_{\text{down}}$ ($\text{N}\cdot\text{m/wheel}$) & $P_{\text{peak}}$ ($\text{W}$) & $P_{\text{cont}}$ ($\text{W}$) & $P_{\text{avg}}$ ($\text{W}$) & $I_{\text{peak}}$ ($\text{A}$) / $Ah_{\text{req}}$ ($\text{Ah}$) & \textbf{Role} \\
     \midrule
-    \texttt{pdf1\_consistent} & $[1.4326,\,-2.1677,\,-5.3705,\,-2.6163]$ & $593.79$ & $220.73$ & $96.96$ & $17.36$ & $8.40$ & \textbf{Default baseline} \\
-    \texttt{pdf2\_usedphases} & $[2.1564,\,-1.6448,\,-4.8476,\,-2.0940]$ & $593.79$ & $220.73$ & $96.35$ & $17.36$ & $8.35$ & PDF2 p.~2/p.~5 check \\
-    \texttt{actuator\_runs\_mat} & $[1.3893,\,-0.5976,\,-3.8004,\,-1.0476]$ & $316.22$ & $127.60$ & $69.21$ & $9.25$ & $6.00$ & Lighter $0.5\,\text{m/s}^2$ run \\
+    \code{pdf1_consistent} & $[1.4326,\,-2.1677,\,-5.3705,\,-2.6163]$ & $593.79$ & $220.73$ & $96.96$ & $17.36$ / $8.40$ & \textbf{Default baseline} \\
+    \code{pdf2_usedphases} & $[2.1564,\,-1.6448,\,-4.8476,\,-2.0940]$ & $593.79$ & $220.73$ & $96.35$ & $17.36$ / $8.35$ & PDF2 p.~2/p.~5 check \\
+    \code{actuator_runs_mat} & $[1.3893,\,-0.5976,\,-3.8004,\,-1.0476]$ & $316.22$ & $127.60$ & $69.21$ & $9.25$ / $6.00$ & Lighter $0.5\,\text{m/s}^2$ run \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
 \end{table}
 
 Adopting \texttt{pdf1\_consistent} ensures that the battery pack meets the full $\pm 5^\circ$, $1.0\,\text{m/s}^2$ mechanical envelope without under-sizing capacity or brownout power. Note that \texttt{pdf2\_usedphases} differs in Downhill traction power by only $0.61\,\text{W}$ on the mixed average ($96.35\,\text{W}$ vs.\ $96.96\,\text{W}$, or $8.35\,\text{Ah}$ vs.\ $8.40\,\text{Ah}$) and yields identical peak and continuous worst-case loads ($593.79\,\text{W}$ and $220.73\,\text{W}$), because Uphill governs both peak power and sustained thermal duty.
@@ -172,12 +181,14 @@ Table~\ref{tab:req_mission_breakdown} details the computed per-mission energy, a
 
 \begin{table}[htbp]
   \centering
-  \caption{Per-Mission Bus-Side Energy, Average Power, and RMS Current (\texttt{pdf1\_consistent})}
+  \caption{Per-Mission Bus-Side Energy, Average Power, and RMS Current (\code{pdf1_consistent})}
   \label{tab:req_mission_breakdown}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lccccc@{}}
     \toprule
-    \textbf{Mission} & \textbf{Weight} & $E_{\text{cycle}}$ ($1$\,wheel) & $P_{\text{total,avg}}$ & $P_{\text{trac,peak}}$ ($2$\,wheels) & $I_{\text{rms,mission}}$ \\
-    & & ($\text{J}$) & ($\text{W}$) & ($\text{W}$) & ($\text{A}$) \\
+    \textbf{Mission} & \textbf{Weight} & $E_{\text{cycle}}$ ($1$\,wheel, J) & $P_{\text{total,avg}}$ ($\text{W}$) & $P_{\text{trac,peak}}$ ($2$\,wheels, W) & $I_{\text{rms,mission}}$ ($\text{A}$) \\
     \midrule
     Uphill ($+5^\circ$)   & $0.20$ & $3072.48$ & $220.73$ & $513.79$ & $5.66$ \\
     Flat ($0^\circ$)      & $0.60$ & $509.44$  & $69.97$  & $263.35$ & $1.87$ \\
@@ -185,7 +196,8 @@ Table~\ref{tab:req_mission_breakdown} details the computed per-mission energy, a
     \midrule
     \textbf{Weighted / Governing} & $\mathbf{1.00}$ & --- & $96.96$ (mix) / $220.73$ (cont.) & $513.79$ ($593.79$ w/ aux) & $5.66$ (worst) / $2.97$ (mix) \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
 \end{table}
 
 \subsection{Peak Brownout Current, Sustained Current, and True Trapezoidal RMS Current}
@@ -208,8 +220,10 @@ However, irreversible Joule heating inside cells, contact interfaces, and busbar
 \end{equation}
 Averaging across the $34\,\text{s}$ cycle yields the worst-case Uphill RMS power and RMS battery current:
 \begin{equation}
-  P_{\text{batt,rms,worst}} = \sqrt{\frac{1}{t_{\text{cycle}}} \sum_{k=1}^{4} \frac{P_{0,k}^2 + P_{0,k} P_{1,k} + P_{1,k}^2}{3}\, t_{\text{ph},k}} = 238.70\,\text{W}, \qquad
-  I_{\text{rms,worst}} = \frac{P_{\text{batt,rms,worst}}}{\eta_{\text{wiring}}\,V_{\text{nom}}} = 5.66\,\text{A}.
+  \begin{aligned}
+    P_{\text{batt,rms,worst}} &= \sqrt{\frac{1}{t_{\text{cycle}}} \sum_{k=1}^{4} \frac{P_{0,k}^2 + P_{0,k} P_{1,k} + P_{1,k}^2}{3}\, t_{\text{ph},k}} = 238.70\,\text{W}, \\
+    I_{\text{rms,worst}} &= \frac{P_{\text{batt,rms,worst}}}{\eta_{\text{wiring}}\,V_{\text{nom}}} = 5.66\,\text{A}.
+  \end{aligned}
   \label{eq:req_irms}
 \end{equation}
 By the Cauchy--Schwarz inequality, $\sqrt{\langle I^2 \rangle} \ge \langle I \rangle$ whenever current varies over the cycle; consequently, $I_{\text{rms,worst}} = 5.66\,\text{A}$ exceeds $I_{\text{cont}} = 5.23\,\text{A}$ by $8.2\%$, corresponding to $(5.66/5.23)^2 - 1 \approx 17.1\%$ higher irreversible Joule dissipation than a naive average-current thermal estimate would predict. Using $I_{\text{rms,worst}} = 5.66\,\text{A}$ therefore prevents non-conservative thermal sizing during sustained grade climbing.

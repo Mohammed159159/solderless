@@ -1,8 +1,9 @@
-function figureFiles = plotDesignDashboard(specs, tradeTable, detailedResults, mechPrimary, mechSecondary, outputDir)
-%PLOTDESIGNDASHBOARD Generate dark-theme analytical and CAD design figures.
+function figureFiles = plotDesignDashboard(specs, tradeTable, detailedResults, mechPrimary, mechSecondary, outputDir, theme)
+%PLOTDESIGNDASHBOARD Generate analytical and CAD design figures.
 %   FIGUREFILES = PLOTDESIGNDASHBOARD(SPECS, TRADETABLE, DETAILEDRESULTS,
-%   MECHPRIMARY, MECHSECONDARY, OUTPUTDIR) generates four high-DPI PNG
-%   figures in OUTPUTDIR/figures using headless tiledlayout figures:
+%   MECHPRIMARY, MECHSECONDARY, OUTPUTDIR, THEME) generates four high-DPI PNG
+%   figures in OUTPUTDIR using headless tiledlayout figures ("light" default
+%   for publication or "dark" for dark-theme backup):
 %     1. fig1_cell_trade_study.png
 %     2. fig2_contact_and_imbalance.png
 %     3. fig3_spacing_pareto_and_layout.png
@@ -15,23 +16,14 @@ function figureFiles = plotDesignDashboard(specs, tradeTable, detailedResults, m
         mechPrimary (1,1) struct
         mechSecondary (1,1) struct
         outputDir (1,1) string = fullfile(pwd, "outputs", "figures")
+        theme (1,1) string {mustBeMember(theme, ["light", "dark"])} = "light"
     end
 
     if ~isfolder(outputDir)
         mkdir(outputDir);
     end
 
-    palette = struct( ...
-        "figBg", [0.12, 0.12, 0.14], ...
-        "axBg", [0.08, 0.08, 0.10], ...
-        "speed", [0.20, 0.70, 1.00], ...
-        "torque", [1.00, 0.55, 0.20], ...
-        "cont", [0.25, 0.80, 0.45], ...
-        "peak", [0.95, 0.35, 0.35], ...
-        "text", [0.92, 0.92, 0.95], ...
-        "grid", [0.35, 0.35, 0.40], ...
-        "aux", [0.60, 0.60, 0.65], ...
-        "purple", [0.85, 0.40, 0.95]);
+    palette = getDashboardPalette(theme);
 
     f1 = fullfile(outputDir, "fig1_cell_trade_study.png");
     f2 = fullfile(outputDir, "fig2_contact_and_imbalance.png");
@@ -46,11 +38,51 @@ function figureFiles = plotDesignDashboard(specs, tradeTable, detailedResults, m
     figureFiles = [f1; f2; f3; f4];
 end
 
-function ax = styleDarkAxes(ax, palette)
-%STYLEDARKAXES Apply consistent dark-theme styling to axes.
+function palette = getDashboardPalette(theme)
+%GETDASHBOARDPALETTE Return high-contrast light or dark plot color palette.
+
+    if theme == "light"
+        palette = struct( ...
+            "figBg", [1.00, 1.00, 1.00], ...
+            "axBg", [0.985, 0.985, 0.995], ...
+            "speed", [0.00, 0.45, 0.74], ...
+            "torque", [0.85, 0.33, 0.10], ...
+            "cont", [0.13, 0.55, 0.27], ...
+            "peak", [0.80, 0.16, 0.16], ...
+            "text", [0.10, 0.10, 0.12], ...
+            "grid", [0.75, 0.75, 0.78], ...
+            "aux", [0.42, 0.45, 0.50], ...
+            "purple", [0.49, 0.18, 0.56], ...
+            "lgdBg", [1.00, 1.00, 1.00], ...
+            "lgdEdge", [0.70, 0.70, 0.74], ...
+            "markerEdge", [0.15, 0.15, 0.18], ...
+            "brickFill", [0.94, 0.95, 0.97], ...
+            "busbarAlpha", 0.18);
+    else
+        palette = struct( ...
+            "figBg", [0.12, 0.12, 0.14], ...
+            "axBg", [0.08, 0.08, 0.10], ...
+            "speed", [0.20, 0.70, 1.00], ...
+            "torque", [1.00, 0.55, 0.20], ...
+            "cont", [0.25, 0.80, 0.45], ...
+            "peak", [0.95, 0.35, 0.35], ...
+            "text", [0.92, 0.92, 0.95], ...
+            "grid", [0.35, 0.35, 0.40], ...
+            "aux", [0.60, 0.60, 0.65], ...
+            "purple", [0.85, 0.40, 0.95], ...
+            "lgdBg", [0.15, 0.15, 0.18], ...
+            "lgdEdge", [0.30, 0.30, 0.35], ...
+            "markerEdge", [1.00, 1.00, 1.00], ...
+            "brickFill", [0.14, 0.14, 0.18], ...
+            "busbarAlpha", 0.12);
+    end
+end
+
+function ax = styleAxes(ax, palette)
+%STYLEAXES Apply consistent theme styling to axes.
 
     set(ax, "Color", palette.axBg, "XColor", palette.text, "YColor", palette.text, ...
-        "GridColor", palette.grid, "GridAlpha", 0.4);
+        "GridColor", palette.grid, "GridAlpha", 0.45);
     hold(ax, "on");
     grid(ax, "on");
 end
@@ -66,7 +98,7 @@ function plotCellTradeStudy(specs, tradeTable, palette, outFile)
     shortLabels = replace(tradeTable.CellName, ["Molicel_INR", "Samsung_INR", "Panasonic_NCR"], "");
 
     % Tile 1: Cell Mass & Energy
-    ax1 = styleDarkAxes(nexttile(tlo, 1), palette);
+    ax1 = styleAxes(nexttile(tlo, 1), palette);
     nC = height(tradeTable);
     b1 = bar(ax1, 1:nC, tradeTable.CellMass_kg, 0.55, "FaceColor", "flat", "EdgeColor", "none");
     for idx = 1:nC
@@ -91,7 +123,7 @@ function plotCellTradeStudy(specs, tradeTable, palette, outFile)
         "Color", palette.text, "FontSize", 10, "FontWeight", "bold");
 
     % Tile 2: Pack Resistance & EoD Sag Voltage
-    ax2 = styleDarkAxes(nexttile(tlo, 2), palette);
+    ax2 = styleAxes(nexttile(tlo, 2), palette);
     yyaxis(ax2, "left");
     bar(ax2, 1:nC, tradeTable.R_pack_mOhm, 0.45, "FaceColor", palette.purple, ...
         "EdgeColor", "none", "FaceAlpha", 0.75, "DisplayName", "R_{pack} (m\Omega)");
@@ -101,7 +133,7 @@ function plotCellTradeStudy(specs, tradeTable, palette, outFile)
 
     yyaxis(ax2, "right");
     plot(ax2, 1:nC, tradeTable.V_eod_sag_V, "-o", "Color", palette.cont, ...
-        "LineWidth", 2.0, "MarkerFaceColor", palette.cont, "MarkerEdgeColor", "w", ...
+        "LineWidth", 2.0, "MarkerFaceColor", palette.cont, "MarkerEdgeColor", palette.markerEdge, ...
         "DisplayName", "V_{EoD,sag} (V)");
     yline(ax2, specs.V_min, "--", "Color", palette.peak, "LineWidth", 1.8, ...
         "DisplayName", sprintf("V_{min} = %.1f V", specs.V_min));
@@ -116,7 +148,7 @@ function plotCellTradeStudy(specs, tradeTable, palette, outFile)
     title(ax2, "Pack Impedance vs End-of-Discharge Voltage Under Peak Sag", ...
         "Color", palette.text, "FontSize", 10, "FontWeight", "bold");
     lgd = legend(ax2, "Location", "southeast", "TextColor", palette.text, ...
-        "Color", [0.15, 0.15, 0.18], "EdgeColor", [0.3, 0.3, 0.35], "FontSize", 8);
+        "Color", palette.lgdBg, "EdgeColor", palette.lgdEdge, "FontSize", 8);
     lgd.Box = "on";
 
     exportgraphics(fig, outFile, Resolution=300, BackgroundColor="current");
@@ -135,7 +167,7 @@ function plotContactAndImbalance(specs, detailedResults, palette, outFile)
     s30q = detailedResults.cells(3);
 
     % Tile 1: Contact resistance sensitivity sweep
-    ax1 = styleDarkAxes(nexttile(tlo, 1), palette);
+    ax1 = styleAxes(nexttile(tlo, 1), palette);
     rc = p45b.Sweep.R_contact_mOhm;
 
     yyaxis(ax1, "left");
@@ -161,10 +193,10 @@ function plotContactAndImbalance(specs, detailedResults, palette, outFile)
     title(ax1, "Contact Resistance Sensitivity (0.3 to 5.0 m\Omega)", ...
         "Color", palette.text, "FontSize", 10, "FontWeight", "bold");
     legend(ax1, "Location", "southwest", "TextColor", palette.text, ...
-        "Color", [0.15, 0.15, 0.18], "EdgeColor", [0.3, 0.3, 0.35], "FontSize", 8);
+        "Color", palette.lgdBg, "EdgeColor", palette.lgdEdge, "FontSize", 8);
 
     % Tile 2: Kirchhoff current-sharing imbalance for 12S2P P45B
-    ax2 = styleDarkAxes(nexttile(tlo, 2), palette);
+    ax2 = styleAxes(nexttile(tlo, 2), palette);
     imb = p45b.Imbalance;
     nF = height(imb);
     branchI = [imb.I_healthy_peak_A, imb.I_degraded_peak_A];
@@ -195,7 +227,7 @@ function plotContactAndImbalance(specs, detailedResults, palette, outFile)
         "Color", palette.text, "FontSize", 10, "FontWeight", "bold");
     legend(ax2, ["Healthy Cell", "Degraded Cell", "Balanced Share"], ...
         "Location", "northeast", "TextColor", palette.text, ...
-        "Color", [0.15, 0.15, 0.18], "EdgeColor", [0.3, 0.3, 0.35], "FontSize", 8);
+        "Color", palette.lgdBg, "EdgeColor", palette.lgdEdge, "FontSize", 8);
 
     exportgraphics(fig, outFile, Resolution=300, BackgroundColor="current");
     clear cleanupObj;
@@ -212,7 +244,7 @@ function plotSpacingParetoAndLayout(mechPrimary, palette, outFile)
     pt = mechPrimary.paretoTable;
 
     % Tile 1: Spacing Pareto sweep
-    ax1 = styleDarkAxes(nexttile(tlo, 1), palette);
+    ax1 = styleAxes(nexttile(tlo, 1), palette);
     yyaxis(ax1, "left");
     plot(ax1, pt.Gap_mm, pt.EnergyDens_sq_WhL, "-o", "Color", palette.speed, ...
         "LineWidth", 2.0, "MarkerSize", 4, "DisplayName", "Inline Square (Wh/L)");
@@ -238,14 +270,14 @@ function plotSpacingParetoAndLayout(mechPrimary, palette, outFile)
     title(ax1, "Cell Spacing Pareto: Energy Density vs Passive Convection \DeltaT", ...
         "Color", palette.text, "FontSize", 10, "FontWeight", "bold");
     legend(ax1, "Location", "northeast", "TextColor", palette.text, ...
-        "Color", [0.15, 0.15, 0.18], "EdgeColor", [0.3, 0.3, 0.35], "FontSize", 7.5);
+        "Color", palette.lgdBg, "EdgeColor", palette.lgdEdge, "FontSize", 7.5);
 
     % Tile 2: Top-down 6S x P brick CAD layout
-    ax2 = styleDarkAxes(nexttile(tlo, 2), palette);
+    ax2 = styleAxes(nexttile(tlo, 2), palette);
     L = mechPrimary.L_brick_mm;
     W = mechPrimary.W_brick_mm;
     rectangle(ax2, "Position", [-0.5*L, -0.5*W, L, W], "Curvature", 0.04, ...
-        "EdgeColor", palette.text, "LineWidth", 1.6, "FaceColor", [0.14, 0.14, 0.18]);
+        "EdgeColor", palette.text, "LineWidth", 1.6, "FaceColor", palette.brickFill);
 
     % Serpentine top busbar footprints (stages 1-2, 3-4, 5-6) and bottom bridges (2-3, 4-5)
     p = mechPrimary.pitch_opt_mm;
@@ -256,7 +288,7 @@ function plotSpacingParetoAndLayout(mechPrimary, palette, outFile)
         xLeft = (stageStart - 0.5*(mechPrimary.S_brick + 1))*p - 0.5*bw;
         rectangle(ax2, "Position", [xLeft, yBus, p + bw, ySpan], "Curvature", 0.05, ...
             "EdgeColor", palette.torque, "LineStyle", "-", "LineWidth", 1.2, ...
-            "FaceColor", [1.0, 0.55, 0.20, 0.12]);
+            "FaceColor", [palette.torque, palette.busbarAlpha]);
     end
 
     % Draw cells
@@ -283,7 +315,7 @@ function plotSpacingParetoAndLayout(mechPrimary, palette, outFile)
     for idx = 1:height(bc)
         xb = bc.X_mm(idx) + rBolt*cos(theta);
         yb = bc.Y_mm(idx) + rBolt*sin(theta);
-        patch(ax2, xb, yb, palette.cont, "FaceAlpha", 0.85, "EdgeColor", "w", "LineWidth", 1.0);
+        patch(ax2, xb, yb, palette.cont, "FaceAlpha", 0.85, "EdgeColor", palette.markerEdge, "LineWidth", 1.0);
     end
 
     axis(ax2, "equal");
@@ -309,7 +341,7 @@ function plotMassAndThermalBudget(mechPrimary, mechSecondary, palette, outFile)
     tlo = tiledlayout(fig, 1, 2, "Padding", "compact", "TileSpacing", "loose");
 
     % Tile 1: Stacked mass budget (Primary 12S2P 21700 vs Secondary 12S3P 18650)
-    ax1 = styleDarkAxes(nexttile(tlo, 1), palette);
+    ax1 = styleAxes(nexttile(tlo, 1), palette);
     mb1 = mechPrimary.massBudget;
     mb2 = mechSecondary.massBudget;
     massMat = [ ...
@@ -343,10 +375,10 @@ function plotMassAndThermalBudget(mechPrimary, mechSecondary, palette, outFile)
         "Color", palette.text, "FontSize", 10, "FontWeight", "bold");
     legend(ax1, ["Cells", "Holders & Plates", "Cu Busbars", "M4 Bolts & Springs", "BMS / Fuse / Wire", "Pads & Wrap"], ...
         "Location", "north", "NumColumns", 2, "TextColor", palette.text, ...
-        "Color", [0.15, 0.15, 0.18], "EdgeColor", [0.3, 0.3, 0.35], "FontSize", 8);
+        "Color", palette.lgdBg, "EdgeColor", palette.lgdEdge, "FontSize", 8);
 
     % Tile 2: Normalized safety & thermal margins (Primary 12S2P 21700)
-    ax2 = styleDarkAxes(nexttile(tlo, 2), palette);
+    ax2 = styleAxes(nexttile(tlo, 2), palette);
     marginLabels = [ ...
         "Cell \DeltaT (<10 C)"; ...
         "Busbar J_{cont} (<2 A/mm^2)"; ...

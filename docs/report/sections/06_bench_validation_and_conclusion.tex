@@ -1,4 +1,4 @@
-\chapter{Bench Validation Protocol and Engineering Conclusions}\label{ch:validation}
+\chapter[Bench Validation and Conclusions]{Bench Validation Protocol and Engineering Conclusions}\label{ch:validation}
 
 Although analytical sizing (Chapters~\ref{ch:requirements}--\ref{ch:mechanical}), dynamic electro-thermal Simscape simulation (Chapter~\ref{ch:simscape}), and SolidWorks~2026 clash verification (Chapter~\ref{ch:cad}) establish high confidence in the \texttt{12S2P} solderless pack design, physical contact resistance and polymer viscoelastic creep depend on surface roughness, plating cleanliness, and additive-manufacturing tolerances. Following the Systems Engineering V-Model \citep{andrea2020}, Stage~4 mandates fabricating and qualifying a minimal \texttt{1S2P} bench coupon before committing all 24~cells to full-pack assembly.
 
@@ -37,20 +37,27 @@ Table~\ref{tab:compliance_checklist} summarizes the pack-level safety, regulator
 \centering
 \caption{Safety and transport compliance verification checklist (\citep{iec62133,un383,iec62368,sandia2008}).}
 \label{tab:compliance_checklist}
-\small
-\begin{tabular}{@{}llp{5.0cm}p{4.8cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{2.7cm}p{3.0cm}LL@{}}
 \toprule
 \textbf{Standard / Clause} & \textbf{Test / Requirement} & \textbf{Implemented Design Control} & \textbf{Verification Method / Status} \\
 \midrule
 IEC~62368-1 Cl.~5.4 / Tbl.~17 & ES1 voltage ($\le 60\,\text{V}$ DC) \& creepage/clearance & $50.4\,\text{V}$ pack max ($25.2\,\text{V}$/brick SELV); $3.00\,\text{mm}$ cell gap ($> 2.50\,\text{mm}$ reinforced); barley paper rings & Verified in MATLAB (Stage~3) and SolidWorks~2026 CAD (0 clashes) \\
+\addlinespace
 IEC~62133-2 Cl.~5.2 & Insulation, casing flame retardancy, mechanical integrity & UL94~V-0 PC-FR frames/plates/tray; $\varnothing 9.0\,\text{mm}$ busbar bolt clearance; Nyloc + Belleville retention & Coupon creep test + hi-pot / insulation resistance check ($> 100\,\text{M}\Omega$ at $500\,\text{V}$ DC) \\
+\addlinespace
 IEC~62133-2 Cl.~7.3.1 / 7.3.3 & External short circuit \& free-fall drop & $30\,\text{A}$ ($\ge 58\,\text{V}$ DC) fuse + BMS short-circuit FET cutoff; $5.5\,\text{mm}$ PC-FR tray floor + silicone pads & BMS fault-injection test + drop inspection on coupon/prototype \\
+\addlinespace
 IEC~62133-2 Cl.~7.3.6 & Overcharge / thermal abuse protection & Redundant BMS OV ($4.20\,\text{V}$) + OT ($55\,^\circ\text{C}$, $\ge 3$ NTCs) + $3.00\,\text{mm}$ TRP gap & BMS fault injection + thermal soak ($\Delta T < 10\,^\circ\text{C}$) \\
+\addlinespace
 UN~38.3 T.1 / T.2 & Altitude simulation ($11.6\,\text{kPa}$) \& thermal cycling ($-40$ to $+72\,^\circ\text{C}$) & Molicel P45B UN~38.3 cell certification; Belleville spring absorbs CTE mismatch & Cell datasheet verification + pack thermal-cycle preload retention check \\
+\addlinespace
 UN~38.3 T.3 / T.4 & Random vibration ($7\text{--}200\,\text{Hz}$) \& mechanical shock ($150\,g$) & 9$\times$ M4 tie-rods + Nyloc nuts + Belleville stack ($SF_{\text{bolt}} = 98.8$) + tray M5 chassis mounts & Future shaker qualification (Section~\ref{sec:future_work}) \\
+\addlinespace
 UN~38.3 T.5 / T.7 & External short circuit ($57\,^\circ\text{C}$) \& overcharge ($2\times$ charge current) & Main $30\,\text{A}$ fuse + 12S BMS primary/secondary cutoff & BMS + fuse bench coordination test \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Engineering Conclusions}\label{sec:conclusions}
@@ -64,9 +71,9 @@ This report developed, analyzed, simulated, and CAD-modeled a modular \texttt{12
 
     \item \textbf{Solderless Compression and Thermal Safety (Chapter~\ref{ch:mechanical}):} Splitting the pack into two $6\text{S}2\text{P}$ bricks caps bench-handling voltage at $25.2\,\text{V}$ (SELV) and keeps plate length ($164.0\,\text{mm}$) within standard $220\,\text{mm}$ FDM build envelopes. Nine M4 A2-70 tie-rods per brick torqued to $0.032\,\text{N}\cdot\text{m}$ ($40.0\,\text{N/bolt}$) deliver $30.0\,\text{N/cell}$ clamping force ($SF_{\text{creep}} = 24.5$) over $4\times$ series DIN~2093 Belleville springs ($0.785\,\text{mm}$ working travel). An optimal $s_{\text{opt}} = 3.00\,\text{mm}$ cell-to-cell air gap satisfies both $2.80\,\text{mm}$ web/TRP limits and IEC~62368-1 reinforced creepage ($2.50\,\text{mm}$), limiting passive continuous uphill cell heating to $\Delta T_{\text{ss}} = +7.54\,^\circ\text{C}$.
 
-    \item \textbf{Dynamic Simscape Cross-Verification (Chapter~\ref{ch:simscape}):} A 3D \texttt{simscape.battery.builder.Pack} model parameterized with \texttt{Molicel INR\_21700\_P45B} ECM tables and $35.95\,\text{m}\Omega$ injected non-cell resistance passed all 7/7 MATLAB unit tests and confirmed $+2.88\,\text{V}$ minimum voltage margin ($38.88\,\text{V}$ vs.\ $36.0\,\text{V}$ floor) during a $17.36\,\text{A}$ pulse at $20\%$ SoC, and only $+1.70\,^\circ\text{C}$ temperature rise over $30\,\text{min}$ of continuous uphill duty.
+    \item \textbf{Dynamic Simscape Cross-Verification (Chapter~\ref{ch:simscape}):} A 3D \code{simscape.battery.builder.Pack} model parameterized with \code{Molicel INR_21700_P45B} ECM tables and $35.95\,\text{m}\Omega$ injected non-cell resistance passed all 7/7 MATLAB unit tests and confirmed $+2.88\,\text{V}$ minimum voltage margin ($38.88\,\text{V}$ vs.\ $36.0\,\text{V}$ floor) during a $17.36\,\text{A}$ pulse at $20\%$ SoC, and only $+1.70\,^\circ\text{C}$ temperature rise over $30\,\text{min}$ of continuous uphill duty.
 
-    \item \textbf{Production-Ready SolidWorks~2026 CAD (Chapter~\ref{ch:cad}):} Fifteen native parts, two sub-assemblies, \texttt{Brick\_6S2P.SLDASM} ($166.0 \times 68.0 \times 97.0\,\text{mm}$, $1.2495\,\text{kg}$, 0 clashes), and \texttt{BatteryPack\_12S2P.SLDASM} ($240.0 \times 158.0 \times 103.5\,\text{mm}$, $3.144\,\text{kg}$ incl.\ base tray) achieved \textbf{0 interference clashes} after widening the tray nut-relief trenches to $X \in [-84.5, +84.5]\,\text{mm}$, with complete STEP, STL, and dimensioned PDF deliverables ready for fabrication.
+    \item \textbf{Production-Ready SolidWorks~2026 CAD (Chapter~\ref{ch:cad}):} Fifteen native parts, two sub-assemblies, \code{Brick_6S2P.SLDASM} ($166.0 \times 68.0 \times 97.0\,\text{mm}$, $1.2495\,\text{kg}$, 0 clashes), and \code{BatteryPack_12S2P.SLDASM} ($240.0 \times 158.0 \times 103.5\,\text{mm}$, $3.144\,\text{kg}$ incl.\ base tray) achieved \textbf{0 interference clashes} after widening the tray nut-relief trenches to $X \in [-84.5, +84.5]\,\text{mm}$, with complete STEP, STL, and dimensioned PDF deliverables ready for fabrication.
 \end{enumerate}
 
 \section{Future Work}\label{sec:future_work}

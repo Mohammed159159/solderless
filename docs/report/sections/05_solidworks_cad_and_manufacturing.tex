@@ -1,6 +1,6 @@
-\chapter{SolidWorks 3D CAD Design, Interference Verification, and BOM}\label{ch:cad}
+\chapter[SolidWorks CAD and Manufacturing]{SolidWorks 3D CAD Design, Interference Verification, and BOM}\label{ch:cad}
 
-Following the electro-mechanical parameter freeze in Chapter~\ref{ch:mechanical} and dynamic verification in Chapter~\ref{ch:simscape}, the complete \texttt{12S2P} solderless pack was modeled parametrically in SolidWorks~2026 (revision~34.4.1). All dimensions, hole patterns, and mass properties derive directly from the MATLAB Stage-3 export tables (\texttt{outputs/cad\_parameters\_12S2P\_21700.csv} and \texttt{outputs/bolt\_and\_cell\_coords\_6S2P\_brick.csv}), ensuring single-source geometric traceability between analytical calculations and physical manufacturing files.
+Following the electro-mechanical parameter freeze in Chapter~\ref{ch:mechanical} and dynamic verification in Chapter~\ref{ch:simscape}, the complete \texttt{12S2P} solderless pack was modeled parametrically in SolidWorks~2026 (revision~34.4.1). All dimensions, hole patterns, and mass properties derive directly from the MATLAB Stage-3 export tables (\code{outputs/cad_parameters_12S2P_21700.csv} and \code{outputs/bolt_and_cell_coords_6S2P_brick.csv}), ensuring single-source geometric traceability between analytical calculations and physical manufacturing files.
 
 \section{CAD Architecture and Coordinate Convention}\label{sec:cad_arch}
 
@@ -22,7 +22,9 @@ Table~\ref{tab:z_stackup} details the axial stack-up of \texttt{Brick\_6S2P.SLDA
 \centering
 \caption{Exact axial Z-stack-up of \texttt{Brick\_6S2P.SLDASM} referenced to the bottom compression plate datum ($Z = 0.00\,\text{mm}$).}
 \label{tab:z_stackup}
-\begin{tabular}{@{}lccc@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Lccc@{}}
 \toprule
 \textbf{Stack Element} & \textbf{Thickness / Span (mm)} & \textbf{$Z_{\min}$ (mm)} & \textbf{$Z_{\max}$ (mm)} \\
 \midrule
@@ -44,7 +46,7 @@ Top tie-rod thread overhang & $0.33$ & $91.17$ & $+91.50$ \\
 \midrule
 \textbf{Total Fastener Bounding Envelope} & \textbf{97.00} & \textbf{$-$5.50} & \textbf{$+$91.50} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Native Part and Sub-Assembly Inventory}\label{sec:cad_inventory}
@@ -55,32 +57,32 @@ All 15 native SolidWorks part files and two reusable sub-assemblies are cataloge
 \centering
 \caption{Complete SolidWorks~2026 native part (\texttt{cad/parts/*.SLDPRT}) and reusable sub-assembly (\texttt{cad/assemblies/*.SLDASM}) inventory.}
 \label{tab:cad_parts}
-\small
-\begin{tabular}{@{}llllr@{}}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}p{4.1cm}L>{\raggedright\arraybackslash}p{2.2cm}r@{}}
 \toprule
 \textbf{\#} & \textbf{CAD File Name} & \textbf{Key Geometry / Features (mm)} & \textbf{Material ($\rho$, $\text{kg/m}^3$)} & \textbf{Mass (g)} \\
 \midrule
-1  & \texttt{Spacer\_Frame\_6S2P.SLDPRT}       & $164.0 \times 52.4 \times 10.0$, $12\times\varnothing 21.85$, $9\times\varnothing 4.4$ & PC-FR (1200) & 47.39 \\
-2  & \texttt{Compression\_Plate\_6S2P.SLDPRT}  & $164.0 \times 52.4 \times 5.0$, $9\times\varnothing 4.4$ M4 holes & PC-FR (1200) & 50.69 \\
-3  & \texttt{Silicone\_Pad\_6S2P.SLDPRT}       & $146.0 \times 47.0 \times 1.5$, $5\times\varnothing 6.0$ bolt clearance & Shore 25A Silicone (1100) & 11.08 \\
-4  & \texttt{Busbar\_Serpentine\_2P.SLDPRT}    & $36.55 \times 50.275 \times 1.0$, $\varnothing 9.0$ M4 clear., M3 ($\varnothing 3.2$) lug at $Y=+32.0$ & Copper (8960) & 12.18 \\
-5  & \texttt{Busbar\_Terminal\_2P.SLDPRT}      & $12.0 \times 54.275 \times 1.0$, M5 ($\varnothing 5.3$) power lug at $Y=-36.0$ & Copper (8960) & 5.62 \\
-6  & \texttt{Cell\_21700\_P45B.SLDPRT}         & $\varnothing 21.55 \times 70.15$ incl.\ $\varnothing 9.0 \times 0.50$ pos.\ button & P45B Equivalent & 69.69 \\
-7  & \texttt{Barley\_Paper\_Ring\_21700.SLDPRT}& $21.50\,\text{OD} \times 10.0\,\text{ID} \times 0.25$ & Barley Paper & 0.089 \\
-8  & \texttt{TieRod\_M4x97.SLDPRT}             & $\varnothing 4.0 \times 97.0$ & AISI 304 (8000) & 9.75 \\
-9  & \texttt{Washer\_DIN9021\_M4.SLDPRT}       & $12.0\,\text{OD} \times 4.3\,\text{ID} \times 1.0$ & AISI 304 (8000) & 0.789 \\
-10 & \texttt{Belleville\_Stack\_4x\_DIN2093.SLDPRT} & $8.0\,\text{OD} \times 4.2\,\text{ID} \times 1.02$ (4$\times$ compressed) & Spring Steel (7850) & 0.292 \\
-11 & \texttt{Nut\_Nyloc\_M4.SLDPRT}            & $7.0$ hex A/F $\times 4.0$, $\varnothing 4.05$ bore & AISI 304 (8000) & 0.946 \\
-12 & \texttt{BMS\_12S\_40A.SLDPRT}             & $115.0 \times 24.0 \times 14.0$ & 6061 Alloy (2700) & 104.20 \\
-13 & \texttt{Fuse\_Holder\_30A.SLDPRT}         & $42.0 \times 22.0 \times 20.0$ & PC-FR (1200) & 22.09 \\
-14 & \texttt{Connector\_XT90S.SLDPRT}          & $22.0 \times 11.0 \times 21.0$ & Nylon PA66 (1140) & 5.75 \\
-15 & \texttt{Pack\_Base\_Tray\_12S2P.SLDPRT}   & $240.0 \times 158.0 \times 24.0$; pocket $226\times 146$ ($z=12.0$); & PC-FR (1200) & 512.53 \\
-   &                                           & trenches $X\in[-84.5,+84.5]$ ($z=5.5$); $4\times\varnothing 5.5$ M5 mounts & & \\
+1  & \code{Spacer_Frame_6S2P.SLDPRT}       & $164.0 \times 52.4 \times 10.0$, $12\times\varnothing 21.85$, $9\times\varnothing 4.4$ & PC-FR (1200) & 47.39 \\
+2  & \code{Compression_Plate_6S2P.SLDPRT}  & $164.0 \times 52.4 \times 5.0$, $9\times\varnothing 4.4$ M4 holes & PC-FR (1200) & 50.69 \\
+3  & \code{Silicone_Pad_6S2P.SLDPRT}       & $146.0 \times 47.0 \times 1.5$, $5\times\varnothing 6.0$ bolt clearance & Shore 25A Silicone (1100) & 11.08 \\
+4  & \code{Busbar_Serpentine_2P.SLDPRT}    & $36.55 \times 50.275 \times 1.0$, $\varnothing 9.0$ M4 clear., M3 ($\varnothing 3.2$) lug at $Y=+32.0$ & Copper (8960) & 12.18 \\
+5  & \code{Busbar_Terminal_2P.SLDPRT}      & $12.0 \times 54.275 \times 1.0$, M5 ($\varnothing 5.3$) power lug at $Y=-36.0$ & Copper (8960) & 5.62 \\
+6  & \code{Cell_21700_P45B.SLDPRT}         & $\varnothing 21.55 \times 70.15$ incl.\ $\varnothing 9.0 \times 0.50$ pos.\ button & P45B Equiv. & 69.69 \\
+7  & \code{Barley_Paper_Ring_21700.SLDPRT} & $21.50\,\text{OD} \times 10.0\,\text{ID} \times 0.25$ & Barley Paper & 0.089 \\
+8  & \code{TieRod_M4x97.SLDPRT}             & $\varnothing 4.0 \times 97.0$ & AISI 304 (8000) & 9.75 \\
+9  & \code{Washer_DIN9021_M4.SLDPRT}       & $12.0\,\text{OD} \times 4.3\,\text{ID} \times 1.0$ & AISI 304 (8000) & 0.789 \\
+10 & \code{Belleville_Stack_4x_DIN2093.SLDPRT} & $8.0\,\text{OD} \times 4.2\,\text{ID} \times 1.02$ (4$\times$ compressed) & Spring Steel (7850) & 0.292 \\
+11 & \code{Nut_Nyloc_M4.SLDPRT}            & $7.0$ hex A/F $\times 4.0$, $\varnothing 4.05$ bore & AISI 304 (8000) & 0.946 \\
+12 & \code{BMS_12S_40A.SLDPRT}             & $115.0 \times 24.0 \times 14.0$ & 6061 Alloy (2700) & 104.20 \\
+13 & \code{Fuse_Holder_30A.SLDPRT}         & $42.0 \times 22.0 \times 20.0$ & PC-FR (1200) & 22.09 \\
+14 & \code{Connector_XT90S.SLDPRT}          & $22.0 \times 11.0 \times 21.0$ & Nylon PA66 (1140) & 5.75 \\
+15 & \code{Pack_Base_Tray_12S2P.SLDPRT}   & $240.0 \times 158.0 \times 24.0$; pocket $226\times 146$ ($z=12.0$); trenches $X\in[-84.5,+84.5]$ ($z=5.5$); $4\times\varnothing 5.5$ M5 mounts & PC-FR (1200) & 512.53 \\
 \midrule
-S1 & \texttt{CellUnit\_21700.SLDASM}         & \texttt{Cell\_21700\_P45B} + \texttt{Barley\_Paper\_Ring\_21700} (0 clashes) & Assembly & 69.78 \\
-S2 & \texttt{FastenerStack\_M4.SLDASM}         & \texttt{TieRod\_M4x97} + $2\times$ washer + Belleville stack + $2\times$ nut (0 clashes) & Assembly & 13.51 \\
+S1 & \code{CellUnit_21700.SLDASM}         & \code{Cell_21700_P45B} + \code{Barley_Paper_Ring_21700} (0 clashes) & Assembly & 69.78 \\
+S2 & \code{FastenerStack_M4.SLDASM}       & \code{TieRod_M4x97} + $2\times$ washer + Belleville stack + $2\times$ nut (0 clashes) & Assembly & 13.51 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]
@@ -159,16 +161,16 @@ Widening \texttt{NutTrench1} and \texttt{NutTrench2} parametrically to $X \in [-
     \centering
     \begin{subfigure}[b]{0.47\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{pack_12s2p_iso.png}
-        \caption{Front-right isometric view.}
+        \includegraphics[width=\textwidth]{pack_12s2p_iso.jpg}
+        \caption{Assembled isometric view.}
         \label{fig:pack_iso}
     \end{subfigure}
     \hfill
     \begin{subfigure}[b]{0.47\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{pack_12s2p_rear_iso.png}
-        \caption{Rear isometric view.}
-        \label{fig:pack_rear_iso}
+        \includegraphics[width=\textwidth]{pack_12s2p_iso_cutaway.jpg}
+        \caption{Open-top isometric view exposing Brick~1 copper busbars and cells.}
+        \label{fig:pack_iso_cutaway}
     \end{subfigure}
     \vspace{0.6em}
     \begin{subfigure}[b]{0.47\textwidth}
@@ -203,8 +205,9 @@ Table~\ref{tab:cad_master_params} reproduces the complete 33-parameter dataset e
 \centering
 \caption{Master CAD parameter table from \texttt{outputs/cad\_parameters\_12S2P\_21700.csv}.}
 \label{tab:cad_master_params}
-\small
-\begin{tabular}{@{}lllp{6.8cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}llL@{}}
 \toprule
 \textbf{Parameter} & \textbf{Value} & \textbf{Units} & \textbf{Description} \\
 \midrule
@@ -242,14 +245,16 @@ Table~\ref{tab:cad_master_params} reproduces the complete 33-parameter dataset e
 \texttt{TotalPackMass\_kg}       & 2.7316  & kg     & Bare analytical pack mass (excl.\ $0.513\,\text{kg}$ base tray) \\
 \texttt{SpecificEnergy\_Whkg}    & 142.33  & Wh/kg  & Pack gravimetric specific energy (bare pack) \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{Exact \texttt{6S2P} brick cell pocket and M4 tie-rod bore coordinates from \texttt{outputs/bolt\_and\_cell\_coords\_6S2P\_brick.csv}.}
+\caption[Exact 6S2P Brick Cell Pocket and M4 Tie-Rod Coordinates]{Exact \texttt{6S2P} brick cell pocket and M4 tie-rod bore coordinates from \code{outputs/bolt_and_cell_coords_6S2P_brick.csv}.}
 \label{tab:brick_coords}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lllccrrr@{}}
 \toprule
 \textbf{EntityType} & \textbf{EntityID} & \textbf{SubType} & \textbf{SeriesStage} & \textbf{ParallelIdx} & \textbf{TopPolarity} & \textbf{$X$ (mm)} & \textbf{$Y$ (mm)} \\
@@ -277,7 +282,8 @@ Bolt\_M4 & \texttt{B\_END\_2} & PerimeterEnd & 0 & 0 & N/A & $-77.00$ & $+12.275
 Bolt\_M4 & \texttt{B\_END\_3} & PerimeterEnd & 0 & 0 & N/A & $+77.00$ & $-12.275$ \\
 Bolt\_M4 & \texttt{B\_END\_4} & PerimeterEnd & 0 & 0 & N/A & $+77.00$ & $+12.275$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \subsection{Complete Pack Bill of Materials and Manufacturing Exports}\label{subsec:bom_exports}
@@ -288,8 +294,9 @@ Table~\ref{tab:pack_bom} lists the complete production Bill of Materials (BOM) f
 \centering
 \caption{Complete Bill of Materials (BOM) for the \texttt{12S2P} solderless mobile-base battery pack.}
 \label{tab:pack_bom}
-\small
-\begin{tabular}{@{}rlp{9.8cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}p{3.9cm}L@{}}
 \toprule
 \textbf{Qty} & \textbf{Component} & \textbf{Exact Engineering Specification} \\
 \midrule
@@ -308,26 +315,27 @@ Table~\ref{tab:pack_bom} lists the complete production Bill of Materials (BOM) f
 1  & 12S Smart BMS                   & \textbf{12S Li-ion 30--40\,A cont.\ / 60\,A peak}, OV $4.20\,\text{V}$, UV $2.90\,\text{V}$, OT $55\,^\circ\text{C}$, $\ge 3$ NTC probes \\
 1  & Main Fuse + Disconnect          & \textbf{30\,A $\ge 58\,\text{V}$ DC} slow-blow fuse + \textbf{XT90-S} anti-spark connector + \textbf{10\,AWG} silicone wire \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
 \centering
 \caption{Manufacturing export inventory generated from SolidWorks~2026.}
 \label{tab:mfg_exports}
-\small
-\begin{tabular}{@{}llrl@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{5.5cm}lrL@{}}
 \toprule
 \textbf{Artifact Path} & \textbf{Format} & \textbf{Size (Bytes)} & \textbf{Manufacturing Purpose} \\
 \midrule
 \texttt{cad/exports/Brick\_6S2P.STEP}               & STEP AP214 & 575,973 & Neutral 3D exchange for modular \texttt{6S2P} brick \\
-\texttt{cad/exports/BatteryPack\_12S2P.STEP}        & STEP AP214 & 786,907 & Neutral 3D exchange for full \texttt{12S2P} pack \& robot integration \\
-\texttt{cad/exports/Spacer\_Frame\_6S2P.STL}        & Binary STL & 174,284 & FDM 3D printing (PC-FR, 2$\times$ per brick) \\
-\texttt{cad/exports/Compression\_Plate\_6S2P.STL}   & Binary STL &  83,084 & FDM 3D printing (PC-FR, 2$\times$ per brick) \\
-\texttt{cad/exports/Pack\_Base\_Tray\_12S2P.STL}    & Binary STL &  65,684 & FDM 3D printing (PC-FR, 1$\times$ per pack) \\
-\texttt{cad/drawings/Spacer\_Frame\_6S2P.PDF}       & PDF Drawing &  50,354 & 4-view drawing, 29 dimensions at 1:2 scale \\
-\texttt{cad/drawings/Compression\_Plate\_6S2P.PDF}  & PDF Drawing &  41,163 & 4-view drawing, 21 dimensions at 1:2 scale \\
-\texttt{cad/drawings/Busbar\_Serpentine\_2P.PDF}    & PDF Drawing &  38,666 & 4-view sheet-metal / laser-cut drawing, 13 dims at 1:1 scale \\
+\code{cad/exports/BatteryPack_12S2P.STEP}        & STEP AP214 & 786,907 & Neutral 3D exchange for full \texttt{12S2P} pack \& robot integration \\
+\code{cad/exports/Spacer_Frame_6S2P.STL}        & Binary STL & 174,284 & FDM 3D printing (PC-FR, 2$\times$ per brick) \\
+\code{cad/exports/Compression_Plate_6S2P.STL}   & Binary STL &  83,084 & FDM 3D printing (PC-FR, 2$\times$ per brick) \\
+\code{cad/exports/Pack_Base_Tray_12S2P.STL}    & Binary STL &  65,684 & FDM 3D printing (PC-FR, 1$\times$ per pack) \\
+\code{cad/drawings/Spacer_Frame_6S2P.PDF}       & PDF Drawing &  50,354 & 4-view drawing, 29 dimensions at 1:2 scale \\
+\code{cad/drawings/Compression_Plate_6S2P.PDF}  & PDF Drawing &  41,163 & 4-view drawing, 21 dimensions at 1:2 scale \\
+\code{cad/drawings/Busbar_Serpentine_2P.PDF}    & PDF Drawing &  38,666 & 4-view sheet-metal / laser-cut drawing, 13 dims at 1:1 scale \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}

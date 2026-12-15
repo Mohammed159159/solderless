@@ -6,23 +6,28 @@
 \usepackage[margin=22mm,headheight=14pt]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{siunitx}
-\usepackage{booktabs,array,longtable,multirow}
+\usepackage{booktabs,array,longtable,multirow,tabularx}
 \usepackage{graphicx}
 \usepackage{subcaption}
 \usepackage{float}
 \usepackage{xcolor}
 \usepackage{fancyhdr}
 \usepackage{microtype}
+\usepackage{xurl}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!70!black]{hyperref}
 \usepackage[nameinlink,noabbrev]{cleveref}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\emergencystretch=3em
 
 \graphicspath{{../../outputs/figures/}{../../cad/renders/}}
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\nouppercase{\leftmark}}
-\fancyhead[R]{\small 12S2P Solderless Battery Pack Design}
+\fancyhead[L]{\footnotesize\nouppercase{\leftmark}}
+\fancyhead[R]{\footnotesize 12S2P Solderless Battery Pack}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 

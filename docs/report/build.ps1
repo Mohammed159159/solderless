@@ -11,6 +11,11 @@ try {
         return
     }
 
+    $miktexBin = Join-Path $env:LOCALAPPDATA "Programs\MiKTeX\miktex\bin\x64"
+    if ((Test-Path $miktexBin) -and ($env:PATH -notlike "*$miktexBin*")) {
+        $env:PATH = "$miktexBin;$env:PATH"
+    }
+
     $pdflatex = Get-Command pdflatex -ErrorAction SilentlyContinue
     $bibtex   = Get-Command bibtex -ErrorAction SilentlyContinue
     if (-not $pdflatex -or -not $bibtex) {
@@ -19,6 +24,7 @@ try {
 
     pdflatex -interaction=nonstopmode -halt-on-error main.tex
     bibtex main
+    pdflatex -interaction=nonstopmode -halt-on-error main.tex
     pdflatex -interaction=nonstopmode -halt-on-error main.tex
     pdflatex -interaction=nonstopmode -halt-on-error main.tex
     Write-Output "Built docs/report/main.pdf successfully."

@@ -1,4 +1,4 @@
-\chapter{Solderless Electro-Mechanical, Thermal, and Safety Design}\label{ch:mechanical}
+\chapter[Mechanical, Thermal, and Safety Design]{Solderless Electro-Mechanical, Thermal, and Safety Design}\label{ch:mechanical}
 
 To eliminate spot-welding thermal shock and enable field serviceability without specialized equipment, the \texttt{12S2P} Molicel INR21700-P45B battery pack selected in Chapter~\ref{ch:electrical} is realized as a modular bolted-compression assembly. All mechanical, electro-thermal, preload, and mass-budget calculations are implemented in \texttt{src/designSolderlessMechanics.m}, visualized in \texttt{src/plotDesignDashboard.m}, and exported to CAD tables in \texttt{src/exportCadParameters.m}.
 
@@ -8,7 +8,7 @@ Rather than clamping all $12$ series stages inside a single long monolithic fram
 \begin{itemize}
 \item \textbf{SELV / ES1 Assembly Safety:} Each \texttt{6S2P} brick reaches a maximum open-circuit voltage of $V_{\text{brick,max}} = 6 \times 4.20\text{ V} = 25.2\text{ V DC}$, remaining well below the $60.0\text{ V DC}$ IEC~62368-1 ES1 / SELV touch-safe threshold \citep{iec62368} during cell loading, torque tightening, and bench inspection.
 \item \textbf{Desktop Print-Bed Compatibility:} At the selected optimal cell-to-cell air gap $s_{\text{opt}} = 3.00\text{ mm}$ (pitch $p_{\text{opt}} = D_{\max} + s_{\text{opt}} = 24.55\text{ mm}$), each \texttt{6S2P} brick has an analytical structural envelope of \textbf{$164.00 \times 52.40 \times 91.15\text{ mm}$} ($L_{\text{brick}} \times W_{\text{brick}} \times H_{\text{brick}}$), fitting comfortably within a standard $220\text{ mm}$ desktop fused-deposition-modeling (FDM) build plate. The axial height stack-up comprises the $70.15\text{ mm}$ cell plus symmetric top and bottom clamping stacks ($5.00\text{ mm}$ compression end plate, $1.50\text{ mm}$ Shore~25A silicone compliance pad, and $1.00\text{ mm}$ copper busbar per side) and $6.00\text{ mm}$ of axial fastener/nut protrusion ($70.15 + 2\times 7.50 + 6.00 = 91.15\text{ mm}$). Total two-brick pack volume, including a $0.180\text{ L}$ BMS and protection bay, is $1.747\text{ L}$ ($222.6\text{ Wh/L}$).
-\item \textbf{Zero-Crossover Alternating Serpentine Polarity:} Within each brick, adjacent series stages alternate top polarity (\texttt{S1+}, \texttt{S2-}, \texttt{S3+}, \texttt{S4-}, \texttt{S5+}, \texttt{S6-}) along the $X$-axis, while the two parallel cells in each stage sit symmetrically along $Y = \pm 12.275\text{ mm}$ (\texttt{cad\_parameters\_12S2P\_21700.json}). This layout allows planar top busbar bridges (\texttt{S1--S2}, \texttt{S3--S4}, \texttt{S5--S6}) and planar bottom bridges (\texttt{S2--S3}, \texttt{S4--S5}) to carry current directly from stage to stage with zero wire crossovers, leaving \texttt{S1} and \texttt{S6} terminal collectors cleanly accessible at opposite brick ends.
+\item \textbf{Zero-Crossover Alternating Serpentine Polarity:} Within each brick, adjacent series stages alternate top polarity (\texttt{S1+}, \texttt{S2-}, \texttt{S3+}, \texttt{S4-}, \texttt{S5+}, \texttt{S6-}) along the $X$-axis, while the two parallel cells in each stage sit symmetrically along $Y = \pm 12.275\text{ mm}$ (\code{cad_parameters_12S2P_21700.json}). This layout allows planar top busbar bridges (\texttt{S1--S2}, \texttt{S3--S4}, \texttt{S5--S6}) and planar bottom bridges (\texttt{S2--S3}, \texttt{S4--S5}) to carry current directly from stage to stage with zero wire crossovers, leaving \texttt{S1} and \texttt{S6} terminal collectors cleanly accessible at opposite brick ends.
 \end{itemize}
 
 \section{Contact Physics, M4 Tie-Rod Preload, and Torque Sizing}\label{sec:contact_preload}
@@ -24,8 +24,10 @@ Applying these bounds conservatively, our design targets \textbf{$F_{\text{cell}
 
 For one \texttt{6S2P} brick ($12$ cells), total clamping preload is $F_{\text{brick}} = 12 \times 30.0\text{ N} = 360.0\text{ N}$, distributed across $N_{\text{bolts,brick}} = 9$ stainless-steel M4 A2-70 tie-rods ($5$ interior interstitial bolts along $Y = 0\text{ mm}$ and $4$ perimeter end bolts at $X = \pm 77.00\text{ mm}$, $Y = \pm 12.275\text{ mm}$):
 \begin{equation}\label{eq:bolt_preload}
-F_{\text{bolt}} = \frac{360.0\text{ N}}{9} = 40.0\text{ N/bolt}, \qquad
-T_{\text{tight}} = K_{\text{nut}}\, d_{\text{bolt}}\, F_{\text{bolt}} = 0.20 \times 0.004\text{ m} \times 40.0\text{ N} = 0.032\text{ N}\cdot\text{m},
+\begin{aligned}
+F_{\text{bolt}} &= \frac{360.0\text{ N}}{9} = 40.0\text{ N/bolt}, \\
+T_{\text{tight}} &= K_{\text{nut}}\, d_{\text{bolt}}\, F_{\text{bolt}} = 0.20 \times 0.004\text{ m} \times 40.0\text{ N} = 0.032\text{ N}\cdot\text{m},
+\end{aligned}
 \end{equation}
 where $K_{\text{nut}} = 0.20$ is the dry/lightly lubricated stainless nut factor \citep{shigley}. With M4 tensile stress area $A_t = 8.78\text{ mm}^2$ and A2-70 proof strength $S_{\text{proof}} = 450\text{ MPa}$, axial bolt stress is $\sigma_{\text{bolt}} = 40.0 / 8.78 = 4.56\text{ MPa}$, giving a bolt tensile safety factor of \textbf{$SF_{\text{bolt}} = 98.8$}. Because $0.032\text{ N}\cdot\text{m}$ is a very low torque where thread friction scatter can be significant, assembly relies on \textbf{calibrated spring deflection} (measuring Belleville stack height compression with digital calipers) rather than torque-wrench feel alone, locked with M4 Nyloc nuts.
 
@@ -37,8 +39,9 @@ In bolted joints clamping viscoelastic polymers, initial preload decays over tim
 \centering
 \caption{Candidate 3D-printing polymer glass-transition ($T_g$), heat-deflection temperature (HDT), and bolted-joint creep thresholds.}
 \label{tab:polymer_creep}
-\small
-\begin{tabular}{@{}lccccl@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lccccL@{}}
 \toprule
 Polymer & $T_g$ & HDT @ $1.8\text{ MPa}$ & $\sigma_{\text{creep,allow}}$ & Max Bolted & Engineering Assessment \\
  & ($^\circ\text{C}$) & ($^\circ\text{C}$) & (MPa) & Temp ($^\circ\text{C}$) & \\
@@ -48,7 +51,7 @@ ABS & $100\text{--}110$ & $85\text{--}95$ & $12.0$ & $\sim 70$ & Good thermal ma
 ASA & $100\text{--}105$ & $85\text{--}95$ & $12.0$ & $\sim 70$ & Equivalent to ABS with UV/environmental stability \\
 \textbf{PC / PC-FR} & $145\text{--}150$ & $125\text{--}135$ & $18.0$ & $\sim 100\text{--}110$ & \textbf{Recommended production}: UL94~V-0 flame retardancy \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 Following SAND2008-0371 \citep{sandia2008} and Shigley's frustum compression practice \citep{shigley}, load spreading under each M4 nut is enforced using \textbf{DIN~9021 M4 fender washers} ($D_{\text{OD}} = 12.0\text{ mm}$, $d_{\text{hole}} = 4.4\text{ mm}$), yielding an effective bearing area of $A_w = \frac{\pi}{4}(12.0^2 - 4.4^2) = 97.89\text{ mm}^2$. Bearing compressive stress on the end plate is therefore only
@@ -61,9 +64,10 @@ evaluated conservatively against the $10.0\text{ MPa}$ PETG threshold (rising to
 
 To absorb $\pm 0.25\text{ mm}$ manufacturing length variation across cylindrical cells plus long-term polymer embedment without losing preload \citep{solon_belleville}, each M4 tie-rod incorporates a \textbf{4-piece series stack \texttt{()()} of DIN~2093 Series~C Belleville disc springs} ($D_e = 8.0\text{ mm}$, $D_i = 4.2\text{ mm}$, $t = 0.20\text{ mm}$, cone height $h_0 = 0.25\text{ mm}$, free height $l_0 = 0.45\text{ mm}$, $E = 206{,}000\text{ MPa}$, $\nu = 0.30$) \citep{din2093}. In \texttt{src/designSolderlessMechanics.m}, single-disc deflection $s$ under $F_{\text{bolt}} = 40.0\text{ N}$ is inverted via bisection from the nonlinear Almen--Laszlo equation \citep{shigley,din2093}:
 \begin{equation}\label{eq:almen_laszlo}
-F(s) = \frac{4 E}{1 - \nu^2} \frac{t^4}{M D_e^2} \left(\frac{s}{t}\right) \left[\left(\frac{h_0}{t} - \frac{s}{t}\right)\left(\frac{h_0}{t} - \frac{s}{2t}\right) + 1\right],
-\qquad
-M = \frac{6}{\pi \ln\delta}\left(\frac{\delta - 1}{\delta}\right)^2, \quad \delta = \frac{D_e}{D_i}.
+\begin{aligned}
+F(s) &= \frac{4 E}{1 - \nu^2} \frac{t^4}{M D_e^2} \left(\frac{s}{t}\right) \left[\left(\frac{h_0}{t} - \frac{s}{t}\right)\left(\frac{h_0}{t} - \frac{s}{2t}\right) + 1\right], \\
+M &= \frac{6}{\pi \ln\delta}\left(\frac{\delta - 1}{\delta}\right)^2, \qquad \delta = \frac{D_e}{D_i}.
+\end{aligned}
 \end{equation}
 Solving Equation~\eqref{eq:almen_laszlo} at $F = 40.0\text{ N}$ gives $s_{\text{single}} = 0.196\text{ mm}$ ($78.5\%$ of $h_0$, near the ideal $75\%$ flat-stiffness operating point). Stacking four discs in alternating series multiplies deflection by four at constant force, yielding a working stack travel of \textbf{$0.785\text{ mm}$} (out of $1.000\text{ mm}$ total flat travel), which exceeds the $0.60\text{ mm}$ design requirement by $1.31\times$.
 
@@ -71,9 +75,10 @@ Solving Equation~\eqref{eq:almen_laszlo} at $F = 40.0\text{ N}$ gives $s_{\text{
 
 Inter-stage bridges and terminal collectors are fabricated from \textbf{$1.0\text{ mm}$-thick $\times 12.0\text{ mm}$-wide nickel-plated C11000 electrolytic tough-pitch copper} ($\rho_{20} = 1.724\times 10^{-8}\ \Omega\cdot\text{m}$, $\alpha_{\text{Cu}} = 0.00393\text{ K}^{-1}$, density $8{,}960\text{ kg/m}^3$), where bright electroless nickel plating prevents copper tarnish/oxidation at the bolted cell contact interface. Evaluating current density conservatively on a single $A_{\text{lane}} = 12.0\text{ mm}^2$ terminal strip (whereas inter-stage bridges span two parallel lanes, $24.0\text{ mm}^2$):
 \begin{equation}\label{eq:busbar_j}
-J_{\text{cont}} = \frac{I_{\text{rms,worst}}}{A_{\text{lane}}} = \frac{5.66\text{ A}}{12.0\text{ mm}^2} = 0.47\text{ A/mm}^2 \le 2.0\text{ A/mm}^2,
-\qquad
-J_{\text{peak}} = \frac{I_{\max}}{A_{\text{lane}}} = \frac{17.36\text{ A}}{12.0\text{ mm}^2} = 1.45\text{ A/mm}^2 \le 5.0\text{ A/mm}^2,
+\begin{aligned}
+J_{\text{cont}} &= \frac{I_{\text{rms,worst}}}{A_{\text{lane}}} = \frac{5.66\text{ A}}{12.0\text{ mm}^2} = 0.47\text{ A/mm}^2 \le 2.0\text{ A/mm}^2, \\
+J_{\text{peak}} &= \frac{I_{\max}}{A_{\text{lane}}} = \frac{17.36\text{ A}}{12.0\text{ mm}^2} = 1.45\text{ A/mm}^2 \le 5.0\text{ A/mm}^2,
+\end{aligned}
 \end{equation}
 providing safety margins of $4.24\times$ continuous and $3.46\times$ peak. Evaluated at the conservative $60\,^\circ\text{C}$ operating temperature across both \texttt{6S2P} bricks ($10$ inter-stage bridges and $4$ terminal collectors) plus the \textbf{$0.25\text{ m}$ 10~AWG silicone inter-brick jumper} ($3.28\text{ m}\Omega/\text{m}$ at $20\,^\circ\text{C}$) and \textbf{$0.50\text{ m}\Omega$ XT90-S anti-spark connector}, actual series busbar resistance is \textbf{$R_{\text{bus,actual}} = 1.95\text{ m}\Omega$}---a $75.6\%$ reduction below the $8.0\text{ m}\Omega$ Stage-2 budget, dissipating only $0.062\text{ W}$ under continuous uphill RMS duty. Pack-level overcurrent protection is provided by an inline \textbf{$30\text{ A}$, $\ge 58\text{ V DC}$ slow-blow MIDI/ANL main fuse} mounted adjacent to the BMS positive output.
 
@@ -90,13 +95,14 @@ To select the optimal cell-to-cell air gap $s$, \texttt{src/designSolderlessMech
 
 \subsection{Passive Natural Convection and Radiation Thermal Check}
 
-Passive thermal dissipation is modeled in \texttt{solveChurchillChuDeltaT} (\texttt{src/designSolderlessMechanics.m}) using the vertical-cylinder \textbf{Churchill--Chu} natural convection Nusselt correlation paired with linearized surface radiation ($\varepsilon = 0.65$) \citep{yang2015,huang2017,ahmadian2024,kovacs2025}:
+Passive thermal dissipation is modeled in \texttt{solve\-Churchill\-Chu\-DeltaT} (\code{src/designSolderlessMechanics.m}) using the vertical-cylinder \textbf{Churchill--Chu} natural convection Nusselt correlation paired with linearized surface radiation ($\varepsilon = 0.65$) \citep{yang2015,huang2017,ahmadian2024,kovacs2025}:
 \begin{equation}\label{eq:churchill_chu}
-\text{Nu}_L = \left[0.825 + \frac{0.387\,\text{Ra}_L^{1/6}}{\left(1 + (0.492/\text{Pr})^{9/16}\right)^{8/27}}\right]^2,
-\qquad
-h_{\text{tot}} = \frac{\text{Nu}_L k_{\text{air}}}{L_{\text{cell}}} + 4 \varepsilon \sigma_{\text{SB}} T_{\text{film}}^3,
+\begin{aligned}
+\text{Nu}_L &= \left[0.825 + \frac{0.387\,\text{Ra}_L^{1/6}}{\left(1 + (0.492/\text{Pr})^{9/16}\right)^{8/27}}\right]^2, \\
+h_{\text{tot}} &= \frac{\text{Nu}_L k_{\text{air}}}{L_{\text{cell}}} + 4 \varepsilon \sigma_{\text{SB}} T_{\text{film}}^3,
 \qquad
 \Delta T_{\text{cell}} = \frac{\dot{Q}_{\text{bricks}}}{h_{\text{tot}} A_{\text{eff}}},
+\end{aligned}
 \end{equation}
 where gap boundary-layer attenuation is captured via $\eta_{\text{channel}} = 1 - \exp[-(s/\delta_{\text{bl}})^{1.5}]$ ($\delta_{\text{bl}} = 3.0\text{ mm}$). Note that \texttt{designSolderlessMechanics.m} conservatively evaluates $A_{\text{eff}}$ using $S_{\text{total}} = 12$ exposed side-facing cell columns ($70\%$ unshrouded cylinder area plus $75\%$ of top/bottom plate area) against $\dot{Q}_{\text{bricks}} = 3.71\text{ W}$ continuous uphill brick heat (whereas Chapter~\ref{ch:simscape} applies the full 24-cell exterior area $A_{\text{conv,eff}} = 0.0924\text{ m}^2$, $h_{\text{tot}} = 8.34\text{ W}/(\text{m}^2\cdot\text{K})$, $R_{\text{th,ext}} = 1.298\text{ K/W}$ in Simscape).
 
@@ -111,14 +117,15 @@ As shown in Figure~\ref{fig:spacing_pareto}, selecting \textbf{$s_{\text{opt}} =
 
 \section{Complete Mass Budget, Insulation Baseline, and Safety Margins}\label{sec:mass_budget}
 
-Table~\ref{tab:mass_budget} details the component-level analytical mass budget computed by \texttt{computePackMassBudget} in \texttt{src/designSolderlessMechanics.m} and exported to \texttt{outputs/cad\_parameters\_12S2P\_21700.json} and \texttt{outputs/cad\_parameters\_12S3P\_18650.csv}, alongside Figure~\ref{fig:mass_margins}.
+Table~\ref{tab:mass_budget} details the component-level analytical mass budget computed by \code{computePackMassBudget} in \code{src/designSolderlessMechanics.m} and exported to \code{outputs/cad_parameters_12S2P_21700.json} and \code{outputs/cad_parameters_12S3P_18650.csv}, alongside Figure~\ref{fig:mass_margins}.
 
 \begin{table}[htbp]
 \centering
-\caption{Complete analytical mass budget comparing primary \texttt{12S2P} Molicel P45B against alternate \texttt{12S3P} Samsung 30Q (\texttt{src/designSolderlessMechanics.m}).}
+\caption{Complete analytical mass budget comparing primary \texttt{12S2P} Molicel P45B against alternate \texttt{12S3P} Samsung 30Q (\code{src/designSolderlessMechanics.m}).}
 \label{tab:mass_budget}
-\small
-\begin{tabular}{@{}lcccc@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Lcccc@{}}
 \toprule
 Subsystem / Component & \multicolumn{2}{c}{\textbf{12S2P Molicel P45B}} & \multicolumn{2}{c}{12S3P Samsung 30Q} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
@@ -134,7 +141,7 @@ Shore~25A Silicone Foam Pads, Barley Paper \& FR Wrap & $0.197$ & $7.2\%$ & $0.2
 \textbf{Total Pack Mass} & \textbf{2.732} & \textbf{100.0\%} & 3.012 & 100.0\% \\
 \textbf{Pack Specific Energy / Robot Mass Fraction ($60\text{ kg}$)} & \multicolumn{2}{c}{\textbf{142.3 Wh/kg} ($4.55\%$)} & \multicolumn{2}{c}{129.1 Wh/kg ($5.02\%$)} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{figure}[htbp]

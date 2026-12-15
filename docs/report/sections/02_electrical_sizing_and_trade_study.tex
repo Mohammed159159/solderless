@@ -1,8 +1,8 @@
-\chapter{Electrical Sizing, Cell Trade Study, and Current-Sharing Analysis}\label{ch:electrical}
+\chapter[Electrical Sizing and Trade Study]{Electrical Sizing, Cell Trade Study, and Current-Sharing Analysis}\label{ch:electrical}
 
 Building on the frozen Stage-1 mobile-base load budget in Chapter~\ref{ch:requirements} (\texttt{src/loadMissionSpecs.m}, \texttt{pdf1\_consistent} baseline), this chapter develops the Stage-2 electrical sizing equations, benchmarks five candidate cylindrical Li-ion cells, analyzes contact-resistance sensitivity and Bernardi Joule heat dissipation, and quantifies parallel branch current sharing under solderless joint degradation. All numerical evaluations are executed reproducibly in \texttt{src/getCellDatabase.m} and \texttt{src/sizePackElectrical.m} and verified by the unit test suite \texttt{tests/tSolderlessPackDesign.m}.
 
-\section{Unified $(S, P)$ Sizing Equations and Single-Cell Reduction}\label{sec:elec_eqs}
+\section{Unified \texorpdfstring{$(S, P)$}{(S, P)} Sizing Equations and Single-Cell Reduction}\label{sec:elec_eqs}
 
 Following the unified series-parallel equivalent-circuit methodology of \citet{plett2015,plett_notes} and \citet{andrea2020}, a battery pack of $S$ series stages and $P$ parallel cells per stage is constrained simultaneously by safety-extra-low-voltage (SELV / ES1) ceilings, motor-bus brownout floors, usable energy under end-of-life derating, and continuous/burst current limits.
 
@@ -23,9 +23,10 @@ where $V_{\text{motor,needed}} = 22.51\text{ V}$ from Chapter~\ref{ch:requiremen
 
 The parallel count $P$ is governed by the maximum of the energy-based requirement and the temperature-derated current-capability requirement:
 \begin{equation}\label{eq:p_sizing}
-P_{\text{energy}} = \left\lceil \frac{E_{\text{draw}}}{\text{DoD}\cdot k_{\text{eol}}\cdot k_{\text{temp}}\cdot k_{\text{rate}}\cdot S\, V_{\text{cell,nom}}\, C_{\text{cell}}} \right\rceil,
-\qquad
-P_{\text{current}} = \max\!\left(\left\lceil \frac{I_{\text{cont,bus}}}{I_{\text{cell,cont}}\, k_{\text{temp}}} \right\rceil,\, \left\lceil \frac{I_{\max}}{I_{\text{cell,cont}}\, k_{\text{temp}}} \right\rceil\right),
+\begin{aligned}
+P_{\text{energy}} &= \left\lceil \frac{E_{\text{draw}}}{\text{DoD}\cdot k_{\text{eol}}\cdot k_{\text{temp}}\cdot k_{\text{rate}}\cdot S\, V_{\text{cell,nom}}\, C_{\text{cell}}} \right\rceil, \\
+P_{\text{current}} &= \max\!\left(\left\lceil \frac{I_{\text{cont,bus}}}{I_{\text{cell,cont}}\, k_{\text{temp}}} \right\rceil,\, \left\lceil \frac{I_{\max}}{I_{\text{cell,cont}}\, k_{\text{temp}}} \right\rceil\right),
+\end{aligned}
 \end{equation}
 \begin{equation}\label{eq:p_max}
 P = \max\!\left(P_{\text{energy}},\, P_{\text{current}}\right),
@@ -35,23 +36,24 @@ where $E_{\text{draw}} = 204.13\text{ Wh}$, the cumulative Stage-1 derating fact
 P_{\text{energy}} = \left\lceil \frac{8.635\text{ Ah}}{4.50\text{ Ah}} \right\rceil = 2,
 \qquad
 P_{\text{current}} = \left\lceil \frac{17.36\text{ A}}{45.0\text{ A}\times 0.90} \right\rceil = 1
-\quad\Longrightarrow\quad
-P = \max(2, 1) = 2 \;\; (\text{12S2P}).
+\;\Rightarrow\;
+P = \max(2, 1) = 2\ (\text{12S2P}).
 \end{equation}
 With $P = 2$, the pack provides $Ah_{\text{pack}} = 9.00\text{ Ah}$ and $E_{\text{pack}} = 388.8\text{ Wh}$, achieving a mixed-mission runtime of
 \begin{equation}\label{eq:runtime}
 t_{\text{run}} = \frac{E_{\text{pack}}\, k_{\text{total}}\, \eta_{\text{wiring}}}{P_{\text{avg,total}}} = \frac{388.8\text{ Wh} \times 0.5472 \times 0.95}{96.96\text{ W}} = 2.08\text{ h} \ge 2.00\text{ h}.
 \end{equation}
 
-\subsection{Lumped Pack Resistance, Voltage Sag, and $S=1, P=1$ Sanity Collapse}
+\subsection{Lumped Pack Resistance, Voltage Sag, and \texorpdfstring{$S=1, P=1$}{S=1, P=1} Sanity Collapse}
 
 Using the lumped $R_{\text{int}}$ equivalent-circuit model \citep{plett_notes}, each parallel stage contains $P$ identical branches of internal cell DC resistance $R_{\text{cell,DCIR}}$ in series with two solderless terminal contact resistances ($2R_{\text{contact}}$). Across $S$ series stages plus external series interconnects ($R_{\text{bus,series}}$) and protection electronics ($R_{\text{bms+fuse}}$), the total pack impedance and peak brownout voltage sag are
 \begin{equation}\label{eq:rpack}
-R_{\text{pack}} = \frac{S}{P}\left(R_{\text{cell,DCIR}} + 2 R_{\text{contact}}\right) + R_{\text{bus,series}} + R_{\text{bms+fuse}},
-\qquad
-\Delta V_{\text{sag}} = I_{\max} R_{\text{pack}},
+\begin{aligned}
+R_{\text{pack}} &= \frac{S}{P}\left(R_{\text{cell,DCIR}} + 2 R_{\text{contact}}\right) + R_{\text{bus,series}} + R_{\text{bms+fuse}}, \\
+\Delta V_{\text{sag}} &= I_{\max} R_{\text{pack}},
 \qquad
 V_{\text{EoD,sag}} = S V_{\text{cell,EoD}} - \Delta V_{\text{sag}}.
+\end{aligned}
 \end{equation}
 For the \texttt{12S2P} Molicel P45B configuration using conservative Stage-2 budgets ($R_{\text{cell,DCIR}} = 15.0\text{ m}\Omega$, $R_{\text{contact}} = 2.0\text{ m}\Omega$ per terminal, $R_{\text{bus,series}} = 8.0\text{ m}\Omega$ budget, and $R_{\text{bms+fuse}} = 10.0\text{ m}\Omega$):
 \begin{equation}\label{eq:rpack_p45b}
@@ -61,15 +63,16 @@ R_{\text{pack}} = \frac{12}{2}\bigl(15.0 + 2\times 2.0\bigr) + 8.0 + 10.0 = 132.
 \end{equation}
 giving $V_{\text{EoD,sag}} = 39.00 - 2.29 = 36.71\text{ V} > 36.0\text{ V}$ (a $+0.71\text{ V}$ analytical safety margin above brownout, and $+14.20\text{ V}$ above $V_{\text{motor,needed}}$).
 
-As an analytical consistency check and unit test (\texttt{testSingleCellOhmsAndJoulesReduction} in \texttt{tests/tSolderlessPackDesign.m}), setting $S = 1$ and $P = 1$ in Equations~\eqref{eq:rpack} and the Bernardi heating law collapses identically to the single-loop Ohm's and Joule's laws:
+As an analytical consistency check and unit test (\code{testSingleCellOhmsAndJoulesReduction} in \code{tests/tSolderlessPackDesign.m}), setting $S = 1$ and $P = 1$ in Equations~\eqref{eq:rpack} and the Bernardi heating law collapses identically to the single-loop Ohm's and Joule's laws:
 \begin{equation}\label{eq:s1p1_collapse}
-\left. R_{\text{pack}} \right|_{S=1,P=1} = R_{\text{cell,DCIR}} + 2 R_{\text{contact}} + R_{\text{bus,series}} + R_{\text{bms+fuse}} \equiv R_{\text{eq}},
-\qquad
-\left. \Delta V_{\text{sag}} \right|_{1,1} = I_{\max} R_{\text{eq}},
+\begin{aligned}
+\left. R_{\text{pack}} \right|_{S=1,P=1} &= R_{\text{cell,DCIR}} + 2 R_{\text{contact}} + R_{\text{bus,series}} + R_{\text{bms+fuse}} \equiv R_{\text{eq}}, \\
+\left. \Delta V_{\text{sag}} \right|_{1,1} &= I_{\max} R_{\text{eq}},
 \qquad
 \left. \dot{Q}_{\text{total}} \right|_{1,1} = I_{\text{rms,worst}}^2 R_{\text{eq}},
+\end{aligned}
 \end{equation}
-with $I_{\text{degraded}}|_{P=1} = I_{\max}$ verified to machine precision ($10^{-12}$ tolerance) inside \texttt{tests/tSolderlessPackDesign.m}.
+with $I_{\text{degraded}}|_{P=1} = I_{\max}$ verified to machine precision ($10^{-12}$ tolerance) inside \code{tests/tSolderlessPackDesign.m}.
 
 \section{Verified Five-Cell Datasheet Database}\label{sec:cell_db}
 
@@ -77,9 +80,11 @@ Five commercial cylindrical Li-ion cells spanning both 21700 and 18650 form fact
 
 \begin{table}[htbp]
 \centering
-\caption{Verified five-cell cylindrical Li-ion database encoded in \texttt{src/getCellDatabase.m} from manufacturer datasheets \citep{molicel_p45b,molicel_p42a,samsung_30q,molicel_p28a,panasonic_pf}.}
+\caption{Verified five-cell cylindrical Li-ion database encoded in \code{src/getCellDatabase.m} from manufacturer datasheets \citep{molicel_p45b,molicel_p42a,samsung_30q,molicel_p28a,panasonic_pf}.}
 \label{tab:cell_db}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Cell Model & Form & $C_{\text{cell}}$ & $I_{\text{cont,max}}$ & $\text{DCIR}_{\text{design}}$ (ACIR typ.) & $D_{\max} \times L_{\max}$ & Mass \\
@@ -91,18 +96,21 @@ Samsung INR18650-30Q \citep{samsung_30q} & 18650 & 3.00 & 15.0 & 26.0 ($\le$26) 
 Molicel INR18650-P28A \citep{molicel_p28a} & 18650 & 2.80 & 35.0 & 20.0 ($\le$20) & $18.60 \times 65.20$ & 46.0 \\
 Panasonic NCR18650PF \citep{panasonic_pf} & 18650 & 2.90 & 10.0 & 35.0 ($<$35) & $18.50 \times 65.30$ & 48.0 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \section{Stage-2 Five-Cell Trade Study Results}\label{sec:trade_study}
 
-Evaluating all five candidate cells through Equations~\eqref{eq:imax_bus}--\eqref{eq:rpack} in \texttt{src/sizePackElectrical.m} at the nominal solderless contact budget ($R_{\text{contact}} = 2.0\text{ m}\Omega$, $R_{\text{bus,series}} = 8.0\text{ m}\Omega$, $R_{\text{bms+fuse}} = 10.0\text{ m}\Omega$) yields the Stage-2 trade matrix presented in Table~\ref{tab:elec_trade} and plotted in Figure~\ref{fig:cell_trade}.
+Evaluating all five candidate cells through Equations~\eqref{eq:imax_bus}--\eqref{eq:rpack} in \code{src/sizePackElectrical.m} at the nominal solderless contact budget ($R_{\text{contact}} = 2.0\text{ m}\Omega$, $R_{\text{bus,series}} = 8.0\text{ m}\Omega$, $R_{\text{bms+fuse}} = 10.0\text{ m}\Omega$) yields the Stage-2 trade matrix presented in Table~\ref{tab:elec_trade} and plotted in Figure~\ref{fig:cell_trade}.
 
 \begin{table}[htbp]
 \centering
-\caption{Stage-2 12S electrical trade study results (\texttt{src/sizePackElectrical.m}, $R_{\text{contact}} = 2.0\text{ m}\Omega$).}
+\caption{Stage-2 12S electrical trade study results (\code{src/sizePackElectrical.m}, $R_{\text{contact}} = 2.0\text{ m}\Omega$).}
 \label{tab:elec_trade}
-\small
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccccccc@{}}
 \toprule
 Cell & Config & Cells & $E_{\text{pack}}$ & $t_{\text{run}}$ & $R_{\text{pack}}$ & $\Delta V_{\text{sag}}$ & $V_{\text{EoD,sag}}$ & $\dot{Q}_{\text{cell}}$ & Mass & Status \\
@@ -114,7 +122,8 @@ Samsung 30Q & 12S3P & 36 & 388.8 & 2.08 & 138.0 & 2.40 & 36.60 & 0.107 & 1.728 &
 Molicel P28A & 12S4P & 48 & 483.8 & 2.59 & 90.0 & 1.56 & 37.44 & 0.048 & 2.208 & PASS \\
 Panasonic PF & 12S3P & 36 & 375.8 & 2.02 & 174.0 & 3.02 & \textbf{35.98} & 0.139 & 1.728 & \textbf{FAIL} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[htbp]
@@ -162,13 +171,15 @@ G_{\text{eq}} = \frac{P - 1}{R_{\text{healthy}}} + \frac{1}{R_{\text{deg}}}, \qq
 I_{\text{healthy}} = \frac{I_{\text{pack}}}{G_{\text{eq}}\, R_{\text{healthy}}}, \qquad
 I_{\text{deg}} = \frac{I_{\text{pack}}}{G_{\text{eq}}\, R_{\text{deg}}},
 \end{equation}
-where $R_{\text{contact}} = 2.0\text{ m}\Omega$ is the nominal healthy contact resistance and $R_{\text{contact,fault}} \in \{2.0, 5.0, 10.0, 20.0\}\text{ m}\Omega$ represents progressive loosening of a single terminal joint. Conservation requires $(P - 1)I_{\text{healthy}} + I_{\text{deg}} = I_{\text{pack}}$ identically, verified to $< 10^{-10}\text{ A}$ residual in \texttt{solveKirchhoffImbalance} within \texttt{src/sizePackElectrical.m} and \texttt{tests/tSolderlessPackDesign.m}. The healthy-branch overload ratio is $\eta_{\text{ov}} = I_{\text{healthy,peak}} / (I_{\max}/P)$, and localized peak Joule heat at the degraded joint is $P_{\text{fault,peak}} = I_{\text{deg,peak}}^2 R_{\text{contact,fault}}$.
+where $R_{\text{contact}} = 2.0\text{ m}\Omega$ is the nominal healthy contact resistance and $R_{\text{contact,fault}} \in \{2.0, 5.0, 10.0, 20.0\}\text{ m}\Omega$ represents progressive loosening of a single terminal joint. Conservation requires $(P - 1)I_{\text{healthy}} + I_{\text{deg}} = I_{\text{pack}}$ identically, verified to $< 10^{-10}\text{ A}$ residual in \code{solveKirchhoffImbalance} within \code{src/sizePackElectrical.m} and \code{tests/tSolderlessPackDesign.m}. The healthy-branch overload ratio is $\eta_{\text{ov}} = I_{\text{healthy,peak}} / (I_{\max}/P)$, and localized peak Joule heat at the degraded joint is $P_{\text{fault,peak}} = I_{\text{deg,peak}}^2 R_{\text{contact,fault}}$.
 
 \begin{table}[htbp]
 \centering
-\caption{Kirchhoff parallel branch current-sharing imbalance under single-joint degradation (\texttt{src/sizePackElectrical.m}, $I_{\max} = 17.36\text{ A}$, $I_{\text{rms,worst}} = 5.66\text{ A}$).}
+\caption{Kirchhoff parallel branch current-sharing imbalance under single-joint degradation (\code{src/sizePackElectrical.m}, $I_{\max} = 17.36\text{ A}$, $I_{\text{rms,worst}} = 5.66\text{ A}$).}
 \label{tab:kirchhoff_imbalance}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Architecture & $R_{\text{contact,fault}}$ & $I_{\text{healthy,peak}}$ & $I_{\text{deg,peak}}$ & Healthy Overload & $P_{\text{fault,rms}}$ & $P_{\text{fault,peak}}$ \\
@@ -184,7 +195,8 @@ Architecture & $R_{\text{contact,fault}}$ & $I_{\text{healthy,peak}}$ & $I_{\tex
  & 10.0 & 6.22 & 4.91 & $1.08\times$ & 0.026 & 0.241 \\
  & 20.0 & 6.61 & 4.13 & $1.14\times$ & 0.036 & 0.342 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[htbp]
